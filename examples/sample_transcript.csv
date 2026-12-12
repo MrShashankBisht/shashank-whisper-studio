@@ -1,0 +1,3 @@
+segment_index,start_sec,end_sec,duration_sec,text,original_text,is_edited,timing_granularity
+0,0.12,2.95,2.83,"Namaste, welcome to Whisper Studio on Apple Silicon.","Namaste, welcome to Whisper Studio on Apple Silicon.",False,word
+1,3.1,6.15,3.05,Yeh transcript word-level timestamps aur karaoke overlays export karta hai.,Yeh transcript word-level timestamps aur karaoke overlays export karta hai.,False,word

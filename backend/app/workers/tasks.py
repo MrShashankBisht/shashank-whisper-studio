@@ -17,17 +17,13 @@ from sqlalchemy import select
 
 from backend.app.core.config import get_settings
 from backend.app.core.database import sync_session_scope
-from backend.app.models.editing import TimelineRevision
 from backend.app.models.media import MediaFile
-from backend.app.models.system import ModelRegistry, SystemEvent, WorkerStatus
-from backend.app.models.transcription import (
-    TranscriptionJob,
-    TranscriptionResultRecord,
-    TranscriptSegmentRecord,
-    TranscriptWordRecord,
-)
+from backend.app.models.system import SystemEvent, WorkerStatus
+from backend.app.models.transcription import TranscriptionJob
 from backend.app.services.events import publish_job_event_sync
 from backend.app.services.file_registry import resolve_safe_storage_path
+from backend.app.services.media_processor import MediaProcessor
+from backend.app.services.timestamp_alignment import persist_transcription_result
 from backend.app.services.transcription_engine import TranscriptionEngine
 from backend.app.workers.celery_app import celery_app
 
@@ -234,8 +230,8 @@ def transcribe_media_task(self, job_id_str: str) -> dict:
 
             now = datetime.now(timezone.utc)
             job.status = "processing"
-            job.stage = "transcribing"
-            job.progress_pct = 15.0
+            job.stage = "extracting_audio"
+            job.progress_pct = 10.0
             job.started_at = now
             job.last_heartbeat_at = now
             job.worker_name = _worker_name
@@ -248,8 +244,37 @@ def transcribe_media_task(self, job_id_str: str) -> dict:
                 )
                 job.queue_wait_sec = round(max(0.0, (now - q_at).total_seconds()), 4)
 
-            source_rel = media_file.extracted_audio_path or media_file.storage_path
-            audio_path: Path = resolve_safe_storage_path(source_rel, settings.storage_root)
+            original_path: Path = resolve_safe_storage_path(
+                media_file.storage_path, settings.storage_root
+            )
+            extracted_rel = media_file.extracted_audio_path
+            extracted_abs = (
+                resolve_safe_storage_path(extracted_rel, settings.storage_root)
+                if extracted_rel
+                else None
+            )
+            if extracted_abs is None or not extracted_abs.is_file():
+                processor = MediaProcessor(settings=settings)
+                extracted = processor.extract_audio(
+                    original_path,
+                    file_uuid=media_file.id,
+                )
+                media_file.extracted_audio_path = extracted.relative_path
+                media_file.audio_stream_offset_sec = extracted.audio_stream_offset_sec
+                if media_file.duration_sec is None and extracted.source_probe.duration_sec:
+                    media_file.duration_sec = extracted.source_probe.duration_sec
+                if media_file.fps is None and extracted.source_probe.fps:
+                    media_file.fps = extracted.source_probe.fps
+                if media_file.sample_rate is None and extracted.source_probe.sample_rate:
+                    media_file.sample_rate = extracted.source_probe.sample_rate
+                if media_file.channels is None and extracted.source_probe.channels:
+                    media_file.channels = extracted.source_probe.channels
+                audio_path = extracted.extracted_path
+            else:
+                audio_path = extracted_abs
+
+            job.stage = "transcribing"
+            job.progress_pct = 15.0
             model_id = job.model_id
             language_mode = job.language_mode
             initial_prompt = job.initial_prompt
@@ -306,92 +331,13 @@ def transcribe_media_task(self, job_id_str: str) -> dict:
             if job.status == "cancelled":
                 return {"job_id": job_id_str, "status": "cancelled"}
 
-            has_any_words = any(len(seg.words) > 0 for seg in result.segments)
-            timing_granularity = "word" if (result.word_timestamps_enabled and has_any_words) else "segment"
-
-            res_row = TranscriptionResultRecord(
-                job_id=job.id,
-                media_file_id=media_file.id,
-                detected_language=result.detected_language,
-                full_text=result.text,
-                word_timestamps_enabled=result.word_timestamps_enabled,
-                timing_granularity=timing_granularity,
-                vad_segments_json=[v.to_dict() for v in result.vad_segments],
-                metrics_json=result.metrics.to_dict(),
-                raw_metadata_json={"language_mode": result.language_mode},
+            persist_transcription_result(
+                db,
+                job=job,
+                media_file=media_file,
+                result=result,
+                apply_timeline_offset=True,
             )
-            db.add(res_row)
-            db.flush()
-
-            snapshot_segments = []
-            for seg in result.segments:
-                if seg.end <= seg.start:
-                    continue
-                seg_row = TranscriptSegmentRecord(
-                    result_id=res_row.id,
-                    segment_index=seg.index,
-                    start_sec=seg.start,
-                    end_sec=seg.end,
-                    text=seg.text,
-                    original_text=seg.text,
-                    avg_logprob=seg.avg_logprob,
-                    no_speech_prob=seg.no_speech_prob,
-                    compression_ratio=seg.compression_ratio,
-                    is_edited=False,
-                )
-                db.add(seg_row)
-                db.flush()
-
-                for w_idx, word in enumerate(seg.words):
-                    if word.end <= word.start:
-                        continue
-                    db.add(
-                        TranscriptWordRecord(
-                            segment_id=seg_row.id,
-                            word_index=w_idx,
-                            word=word.word,
-                            start_sec=word.start,
-                            end_sec=word.end,
-                            probability=word.probability,
-                            is_edited=False,
-                        )
-                    )
-                snapshot_segments.append(seg.to_dict())
-
-            db.add(
-                TimelineRevision(
-                    result_id=res_row.id,
-                    project_id=job.project_id,
-                    created_by_id=job.created_by_id,
-                    revision_number=1,
-                    summary="Initial transcription output",
-                    snapshot_json={"segments": snapshot_segments},
-                )
-            )
-
-            if media_file.duration_sec is None and result.metrics.audio_duration_sec > 0:
-                media_file.duration_sec = result.metrics.audio_duration_sec
-
-            model_row = (
-                db.execute(
-                    select(ModelRegistry).where(ModelRegistry.model_id == result.metrics.model_id)
-                )
-                .scalar_one_or_none()
-            )
-            if model_row is not None:
-                model_row.last_loaded_at = datetime.now(timezone.utc)
-                model_row.avg_rtf = result.metrics.rtf
-
-            completed_at = datetime.now(timezone.utc)
-            job.status = "completed"
-            job.stage = "completed"
-            job.progress_pct = 100.0
-            job.completed_at = completed_at
-            job.last_heartbeat_at = completed_at
-            job.processing_duration_sec = result.metrics.processing_duration_sec
-            job.rtf = result.metrics.rtf
-            job.peak_rss_mb = result.metrics.peak_rss_mb
-            job.mlx_peak_memory_mb = result.metrics.mlx_peak_memory_mb
 
         publish_job_event_sync(
             job_id=job_id,

@@ -38,6 +38,7 @@ from backend.app.services.file_registry import (
     FileValidationError,
     PathTraversalError,
 )
+from backend.app.services.media_processor import MediaProcessingError, MediaProcessor
 
 router = APIRouter(prefix="/files", tags=["files"])
 
@@ -264,6 +265,73 @@ async def verify_media_file_integrity(
     await db.commit()
     await db.refresh(record)
     return FileIntegrityRecordResponse.model_validate(record)
+
+
+@router.post("/{file_id}/extract-audio", response_model=MediaFileResponse)
+async def extract_media_audio(
+    file_id: uuid.UUID,
+    request: Request,
+    overwrite: bool = Query(default=False),
+    auth: AuthContext = Depends(get_current_auth),
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> MediaFileResponse:
+    """Extract normalized 16 kHz mono WAV for a registered media file without mutating the original."""
+    row = (
+        await db.execute(
+            select(MediaFile).where(
+                MediaFile.id == file_id,
+                MediaFile.uploaded_by_id == auth.user.id,
+                MediaFile.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media file not found.")
+
+    registry = FileRegistry(settings=settings)
+    source_path = registry.resolve_media_path(row)
+    processor = MediaProcessor(settings=settings)
+    try:
+        extracted = processor.extract_audio(
+            source_path,
+            file_uuid=row.id,
+            overwrite=overwrite,
+        )
+    except MediaProcessingError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+
+    row.extracted_audio_path = extracted.relative_path
+    row.audio_stream_offset_sec = extracted.audio_stream_offset_sec
+    if row.duration_sec is None and extracted.source_probe.duration_sec:
+        row.duration_sec = extracted.source_probe.duration_sec
+    if row.fps is None and extracted.source_probe.fps:
+        row.fps = extracted.source_probe.fps
+    if row.sample_rate is None and extracted.source_probe.sample_rate:
+        row.sample_rate = extracted.source_probe.sample_rate
+    if row.channels is None and extracted.source_probe.channels:
+        row.channels = extracted.source_probe.channels
+
+    await record_audit_log(
+        db,
+        request=request,
+        auth=auth,
+        action="file.extract_audio",
+        resource_type="media_file",
+        resource_id=str(row.id),
+        status_code=200,
+        details={
+            "extracted_audio_path": extracted.relative_path,
+            "sha256": extracted.sha256_hash,
+            "audio_stream_offset_sec": extracted.audio_stream_offset_sec,
+        },
+    )
+    await db.commit()
+    await db.refresh(row)
+    return MediaFileResponse.model_validate(row)
 
 
 @router.get("/{file_id}/download")

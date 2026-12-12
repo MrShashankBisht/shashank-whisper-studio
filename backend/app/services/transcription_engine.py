@@ -377,13 +377,14 @@ def sanitize_segments(
     """Enforce honest timestamp invariants without fabricating word alignments."""
     sanitized: List[TranscriptSegment] = []
     min_span = 0.01
+    prev_seg_end = 0.0
 
     for raw_seg in raw_segments:
         text = str(raw_seg.get("text", "")).strip()
         if not text:
             continue
 
-        seg_start = max(0.0, min(float(raw_seg.get("start", 0.0)), audio_duration_sec))
+        seg_start = max(prev_seg_end, min(float(raw_seg.get("start", 0.0)), audio_duration_sec))
         seg_end = max(0.0, min(float(raw_seg.get("end", 0.0)), audio_duration_sec))
 
         raw_words = raw_seg.get("words") or []
@@ -398,11 +399,8 @@ def sanitize_segments(
                 w_start = float(raw_word.get("start", seg_start))
                 w_end = float(raw_word.get("end", w_start))
 
-                w_start = max(0.0, min(w_start, audio_duration_sec))
+                w_start = max(prev_word_end, min(w_start, audio_duration_sec))
                 w_end = max(0.0, min(w_end, audio_duration_sec))
-
-                if w_start < prev_word_end and prev_word_end < w_end:
-                    w_start = prev_word_end
 
                 w_start_r = round(w_start, 3)
                 w_end_r = round(w_end, 3)
@@ -428,16 +426,19 @@ def sanitize_segments(
                 prev_word_end = w_end_r
 
             if words:
-                seg_start = min(seg_start, words[0].start)
+                seg_start = max(prev_seg_end, min(seg_start, words[0].start))
                 seg_end = max(seg_end, words[-1].end)
 
-        seg_start_r = round(seg_start, 3)
+        seg_start_r = round(max(prev_seg_end, seg_start), 3)
         seg_end_r = round(seg_end, 3)
         if seg_end_r <= seg_start_r:
             candidate_end = round(min(audio_duration_sec, seg_start_r + min_span), 3)
             if candidate_end <= seg_start_r:
                 continue
             seg_end_r = candidate_end
+
+        if words:
+            words = [w for w in words if seg_start_r <= w.start < w.end <= seg_end_r]
 
         avg_lp = raw_seg.get("avg_logprob")
         no_sp = raw_seg.get("no_speech_prob")
@@ -455,6 +456,7 @@ def sanitize_segments(
                 compression_ratio=round(float(comp_r), 4) if comp_r is not None else None,
             )
         )
+        prev_seg_end = seg_end_r
 
     return sanitized
 

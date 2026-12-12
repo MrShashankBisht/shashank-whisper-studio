@@ -1,0 +1,2 @@
+Namaste, welcome to Whisper Studio on Apple Silicon.
+Yeh transcript word-level timestamps aur karaoke overlays export karta hai.

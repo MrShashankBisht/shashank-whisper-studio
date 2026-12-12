@@ -22,7 +22,7 @@ from backend.app.models.transcription import (
     TranscriptSegmentRecord,
 )
 from backend.app.schemas.exports import ExportCreateRequest, ExportRecordResponse
-from backend.app.services.exporter import (
+from backend.app.services.exporters import (
     EXPORT_SCHEMA_VERSION,
     render_export_bytes,
     write_export_artifact,

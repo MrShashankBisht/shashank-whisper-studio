@@ -1,0 +1,861 @@
+{
+  "schema_version": "1.0.0",
+  "export_type": "editing_timeline",
+  "exported_at": "2026-12-12T21:28:11.592176+00:00",
+  "source_media": {
+    "media_file_id": "11111111-1111-4111-8111-111111111111",
+    "filename": "apple_silicon_hinglish_demo.mp4",
+    "sha256_hash": "2b03dee48620237d6ffdbdc90be48bee5e681b3499d3249d6e73dca58da0592f",
+    "extracted_audio_path": "extracted_audio/11111111-1111-4111-8111-111111111111/extracted.wav",
+    "duration_sec": 6.4,
+    "fps": 30.0,
+    "frame_duration_sec": 0.033333,
+    "time_base": "seconds",
+    "time_base_rational": "1/30",
+    "audio_stream_offset_sec": 0.12
+  },
+  "transcript": {
+    "result_id": "22222222-2222-4222-8222-222222222222",
+    "job_id": "33333333-3333-4333-8333-333333333333",
+    "detected_language": "en",
+    "timing_granularity": "word",
+    "word_timestamps_enabled": true,
+    "word_alignment_available": true,
+    "segments": [
+      {
+        "id": "e9a02ad2-3037-4a47-ac0e-88bfc6a17efc",
+        "segment_index": 0,
+        "start": 0.12,
+        "end": 2.95,
+        "duration": 2.83,
+        "text": "Namaste, welcome to Whisper Studio on Apple Silicon.",
+        "original_text": "Namaste, welcome to Whisper Studio on Apple Silicon.",
+        "is_edited": false,
+        "speaker_id": null,
+        "avg_logprob": -0.18,
+        "no_speech_prob": 0.01,
+        "compression_ratio": 1.22,
+        "words": [
+          {
+            "id": "95b3468e-709c-4dc4-b498-34b8d47437ef",
+            "word_index": 0,
+            "word": "Namaste,",
+            "start": 0.12,
+            "end": 0.68,
+            "duration": 0.56,
+            "probability": 0.96,
+            "is_edited": false
+          },
+          {
+            "id": "36f462bb-2208-4d00-b03c-a2d7317335b9",
+            "word_index": 1,
+            "word": "welcome",
+            "start": 0.7,
+            "end": 1.1,
+            "duration": 0.4,
+            "probability": 0.98,
+            "is_edited": false
+          },
+          {
+            "id": "828d4012-18a1-4adc-a567-55813cc473c9",
+            "word_index": 2,
+            "word": "to",
+            "start": 1.1,
+            "end": 1.24,
+            "duration": 0.14,
+            "probability": 0.99,
+            "is_edited": false
+          },
+          {
+            "id": "31eef1c6-7aae-43dc-aecd-8422e360a80c",
+            "word_index": 3,
+            "word": "Whisper",
+            "start": 1.24,
+            "end": 1.65,
+            "duration": 0.41,
+            "probability": 0.97,
+            "is_edited": false
+          },
+          {
+            "id": "573686ef-9a63-481e-9cd6-f2aed62a2b97",
+            "word_index": 4,
+            "word": "Studio",
+            "start": 1.65,
+            "end": 2.05,
+            "duration": 0.4,
+            "probability": 0.96,
+            "is_edited": false
+          },
+          {
+            "id": "f333e192-7d92-4c7d-ac6e-bb59ea52d33c",
+            "word_index": 5,
+            "word": "on",
+            "start": 2.05,
+            "end": 2.2,
+            "duration": 0.15,
+            "probability": 0.98,
+            "is_edited": false
+          },
+          {
+            "id": "312a9449-1fe8-47ae-ad17-6ec25b02021e",
+            "word_index": 6,
+            "word": "Apple",
+            "start": 2.2,
+            "end": 2.52,
+            "duration": 0.32,
+            "probability": 0.97,
+            "is_edited": false
+          },
+          {
+            "id": "1ae6f99e-bd23-4ab6-a8cd-afa4fde727ee",
+            "word_index": 7,
+            "word": "Silicon.",
+            "start": 2.52,
+            "end": 2.95,
+            "duration": 0.43,
+            "probability": 0.95,
+            "is_edited": false
+          }
+        ]
+      },
+      {
+        "id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+        "segment_index": 1,
+        "start": 3.1,
+        "end": 6.15,
+        "duration": 3.05,
+        "text": "Yeh transcript word-level timestamps aur karaoke overlays export karta hai.",
+        "original_text": "Yeh transcript word-level timestamps aur karaoke overlays export karta hai.",
+        "is_edited": false,
+        "speaker_id": null,
+        "avg_logprob": -0.21,
+        "no_speech_prob": 0.02,
+        "compression_ratio": 1.18,
+        "words": [
+          {
+            "id": "4542a6b8-90ba-446a-b59d-4e73626d763b",
+            "word_index": 0,
+            "word": "Yeh",
+            "start": 3.1,
+            "end": 3.35,
+            "duration": 0.25,
+            "probability": 0.93,
+            "is_edited": false
+          },
+          {
+            "id": "3144d45a-59e6-4b41-8d17-7afdcc580124",
+            "word_index": 1,
+            "word": "transcript",
+            "start": 3.35,
+            "end": 3.85,
+            "duration": 0.5,
+            "probability": 0.97,
+            "is_edited": false
+          },
+          {
+            "id": "fba6ac60-7d91-4b2c-a39b-ccb9da13a43b",
+            "word_index": 2,
+            "word": "word-level",
+            "start": 3.85,
+            "end": 4.35,
+            "duration": 0.5,
+            "probability": 0.94,
+            "is_edited": false
+          },
+          {
+            "id": "1c352109-e1d6-4396-9ddf-49c66f80376d",
+            "word_index": 3,
+            "word": "timestamps",
+            "start": 4.35,
+            "end": 4.9,
+            "duration": 0.55,
+            "probability": 0.95,
+            "is_edited": false
+          },
+          {
+            "id": "c52cc206-309f-4c5a-998d-54417fa1469e",
+            "word_index": 4,
+            "word": "aur",
+            "start": 4.9,
+            "end": 5.1,
+            "duration": 0.2,
+            "probability": 0.92,
+            "is_edited": false
+          },
+          {
+            "id": "ca07b579-273e-4ce1-b227-fac13cbaa11f",
+            "word_index": 5,
+            "word": "karaoke",
+            "start": 5.1,
+            "end": 5.45,
+            "duration": 0.35,
+            "probability": 0.96,
+            "is_edited": false
+          },
+          {
+            "id": "3c169886-2a74-4a65-8b75-144abe0ce1a6",
+            "word_index": 6,
+            "word": "overlays",
+            "start": 5.45,
+            "end": 5.8,
+            "duration": 0.35,
+            "probability": 0.95,
+            "is_edited": false
+          },
+          {
+            "id": "a164904e-6b57-44d5-a13f-38099304edc1",
+            "word_index": 7,
+            "word": "export",
+            "start": 5.8,
+            "end": 6.0,
+            "duration": 0.2,
+            "probability": 0.94,
+            "is_edited": false
+          },
+          {
+            "id": "80bd5302-b1e4-4c06-b0e2-f386fbad94f9",
+            "word_index": 8,
+            "word": "karta",
+            "start": 6.0,
+            "end": 6.08,
+            "duration": 0.08,
+            "probability": 0.91,
+            "is_edited": false
+          },
+          {
+            "id": "7d8683b0-497e-41d7-8f0f-e2895fdfec2d",
+            "word_index": 9,
+            "word": "hai.",
+            "start": 6.08,
+            "end": 6.15,
+            "duration": 0.07,
+            "probability": 0.94,
+            "is_edited": false
+          }
+        ]
+      }
+    ]
+  },
+  "styles": {
+    "sentence_default": {
+      "style_id": "sentence_default",
+      "name": "Sentence Caption Default",
+      "font_family": "Inter",
+      "font_size_px": 32,
+      "font_weight": 600,
+      "color": "#F8FAFC",
+      "background_color": "rgba(15, 23, 42, 0.78)",
+      "outline_color": "#020617",
+      "outline_width_px": 2,
+      "position": {
+        "anchor": "bottom_center",
+        "x_pct": 50.0,
+        "y_pct": 88.0
+      },
+      "padding_px": {
+        "x": 16,
+        "y": 8
+      },
+      "border_radius_px": 8,
+      "animation": "fade"
+    },
+    "custom_7ad475963e": {
+      "style_id": "custom_7ad475963e",
+      "name": "Sentence Caption Default",
+      "font_family": "Inter",
+      "font_size_px": 34,
+      "font_weight": 600,
+      "color": "#F8FAFC",
+      "background_color": "rgba(15, 23, 42, 0.78)",
+      "outline_color": "#020617",
+      "outline_width_px": 2,
+      "position": {
+        "anchor": "bottom_center",
+        "x_pct": 50.0,
+        "y_pct": 88.0
+      },
+      "padding_px": {
+        "x": 16,
+        "y": 8
+      },
+      "border_radius_px": 8,
+      "animation": "fade"
+    },
+    "word_default": {
+      "style_id": "word_default",
+      "name": "Word Pop Caption",
+      "font_family": "Inter",
+      "font_size_px": 40,
+      "font_weight": 700,
+      "color": "#FFFFFF",
+      "background_color": "rgba(15, 23, 42, 0.65)",
+      "outline_color": "#020617",
+      "outline_width_px": 3,
+      "position": {
+        "anchor": "center",
+        "x_pct": 50.0,
+        "y_pct": 78.0
+      },
+      "padding_px": {
+        "x": 14,
+        "y": 6
+      },
+      "border_radius_px": 10,
+      "animation": "pop"
+    },
+    "custom_2bf40936ed": {
+      "style_id": "custom_2bf40936ed",
+      "name": "Word Pop Caption",
+      "font_family": "Inter",
+      "font_size_px": 44,
+      "font_weight": 700,
+      "color": "#FACC15",
+      "background_color": "rgba(15, 23, 42, 0.65)",
+      "outline_color": "#020617",
+      "outline_width_px": 3,
+      "position": {
+        "anchor": "center",
+        "x_pct": 50.0,
+        "y_pct": 78.0
+      },
+      "padding_px": {
+        "x": 14,
+        "y": 6
+      },
+      "border_radius_px": 10,
+      "animation": "pop"
+    },
+    "karaoke_base": {
+      "style_id": "karaoke_base",
+      "name": "Karaoke Base Caption",
+      "font_family": "Inter",
+      "font_size_px": 36,
+      "font_weight": 700,
+      "color": "#CBD5E1",
+      "background_color": "rgba(2, 6, 23, 0.80)",
+      "outline_color": "#020617",
+      "outline_width_px": 2,
+      "position": {
+        "anchor": "bottom_center",
+        "x_pct": 50.0,
+        "y_pct": 84.0
+      },
+      "padding_px": {
+        "x": 18,
+        "y": 10
+      },
+      "border_radius_px": 10,
+      "animation": "karaoke_sweep"
+    },
+    "karaoke_highlight": {
+      "style_id": "karaoke_highlight",
+      "name": "Karaoke Active Word Highlight",
+      "font_family": "Inter",
+      "font_size_px": 36,
+      "font_weight": 800,
+      "color": "#38BDF8",
+      "background_color": "rgba(56, 189, 248, 0.18)",
+      "outline_color": "#0F172A",
+      "outline_width_px": 2,
+      "scale": 1.06
+    },
+    "custom_hl_efb545cfdf": {
+      "style_id": "custom_hl_efb545cfdf",
+      "name": "Karaoke Active Word Highlight",
+      "font_family": "Inter",
+      "font_size_px": 36,
+      "font_weight": 800,
+      "color": "#38BDF8",
+      "background_color": "rgba(56, 189, 248, 0.18)",
+      "outline_color": "#0F172A",
+      "outline_width_px": 2,
+      "scale": 1.06
+    }
+  },
+  "overlays": [
+    {
+      "id": "44444444-4444-4444-8444-444444444441",
+      "overlay_type": "sentence",
+      "text": "Namaste, welcome to Whisper Studio on Apple Silicon.",
+      "start": 0.12,
+      "end": 2.95,
+      "track_index": 0,
+      "is_enabled": true,
+      "style_id": "custom_7ad475963e",
+      "generated": false
+    },
+    {
+      "id": "44444444-4444-4444-8444-444444444442",
+      "overlay_type": "word",
+      "text": "Whisper",
+      "start": 1.24,
+      "end": 1.65,
+      "track_index": 1,
+      "is_enabled": true,
+      "style_id": "custom_2bf40936ed",
+      "generated": false
+    },
+    {
+      "id": "44444444-4444-4444-8444-444444444443",
+      "overlay_type": "karaoke",
+      "text": "Yeh transcript word-level timestamps aur karaoke overlays export karta hai.",
+      "start": 3.1,
+      "end": 6.15,
+      "track_index": 2,
+      "is_enabled": true,
+      "style_id": "karaoke_base",
+      "generated": false,
+      "highlight_style_id": "custom_hl_efb545cfdf",
+      "highlight_granularity": "word",
+      "word_highlights": [
+        {
+          "word_index": 0,
+          "word": "Yeh",
+          "start": 3.1,
+          "end": 3.35
+        },
+        {
+          "word_index": 1,
+          "word": "transcript",
+          "start": 3.35,
+          "end": 3.85
+        },
+        {
+          "word_index": 2,
+          "word": "word-level",
+          "start": 3.85,
+          "end": 4.35
+        },
+        {
+          "word_index": 3,
+          "word": "timestamps",
+          "start": 4.35,
+          "end": 4.9
+        },
+        {
+          "word_index": 4,
+          "word": "aur",
+          "start": 4.9,
+          "end": 5.1
+        },
+        {
+          "word_index": 5,
+          "word": "karaoke",
+          "start": 5.1,
+          "end": 5.45
+        },
+        {
+          "word_index": 6,
+          "word": "overlays",
+          "start": 5.45,
+          "end": 5.8
+        },
+        {
+          "word_index": 7,
+          "word": "export",
+          "start": 5.8,
+          "end": 6.0
+        },
+        {
+          "word_index": 8,
+          "word": "karta",
+          "start": 6.0,
+          "end": 6.08
+        },
+        {
+          "word_index": 9,
+          "word": "hai.",
+          "start": 6.08,
+          "end": 6.15
+        }
+      ]
+    },
+    {
+      "id": "auto-sentence-0",
+      "overlay_type": "sentence",
+      "source_segment_id": "e9a02ad2-3037-4a47-ac0e-88bfc6a17efc",
+      "text": "Namaste, welcome to Whisper Studio on Apple Silicon.",
+      "start": 0.12,
+      "end": 2.95,
+      "track_index": 3,
+      "is_enabled": true,
+      "style_id": "sentence_default",
+      "generated": true
+    },
+    {
+      "id": "auto-sentence-1",
+      "overlay_type": "sentence",
+      "source_segment_id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+      "text": "Yeh transcript word-level timestamps aur karaoke overlays export karta hai.",
+      "start": 3.1,
+      "end": 6.15,
+      "track_index": 3,
+      "is_enabled": true,
+      "style_id": "sentence_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-0-0",
+      "overlay_type": "word",
+      "source_segment_id": "e9a02ad2-3037-4a47-ac0e-88bfc6a17efc",
+      "text": "Namaste,",
+      "start": 0.12,
+      "end": 0.68,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-0-1",
+      "overlay_type": "word",
+      "source_segment_id": "e9a02ad2-3037-4a47-ac0e-88bfc6a17efc",
+      "text": "welcome",
+      "start": 0.7,
+      "end": 1.1,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-0-2",
+      "overlay_type": "word",
+      "source_segment_id": "e9a02ad2-3037-4a47-ac0e-88bfc6a17efc",
+      "text": "to",
+      "start": 1.1,
+      "end": 1.24,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-0-3",
+      "overlay_type": "word",
+      "source_segment_id": "e9a02ad2-3037-4a47-ac0e-88bfc6a17efc",
+      "text": "Whisper",
+      "start": 1.24,
+      "end": 1.65,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-0-4",
+      "overlay_type": "word",
+      "source_segment_id": "e9a02ad2-3037-4a47-ac0e-88bfc6a17efc",
+      "text": "Studio",
+      "start": 1.65,
+      "end": 2.05,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-0-5",
+      "overlay_type": "word",
+      "source_segment_id": "e9a02ad2-3037-4a47-ac0e-88bfc6a17efc",
+      "text": "on",
+      "start": 2.05,
+      "end": 2.2,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-0-6",
+      "overlay_type": "word",
+      "source_segment_id": "e9a02ad2-3037-4a47-ac0e-88bfc6a17efc",
+      "text": "Apple",
+      "start": 2.2,
+      "end": 2.52,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-0-7",
+      "overlay_type": "word",
+      "source_segment_id": "e9a02ad2-3037-4a47-ac0e-88bfc6a17efc",
+      "text": "Silicon.",
+      "start": 2.52,
+      "end": 2.95,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-1-0",
+      "overlay_type": "word",
+      "source_segment_id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+      "text": "Yeh",
+      "start": 3.1,
+      "end": 3.35,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-1-1",
+      "overlay_type": "word",
+      "source_segment_id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+      "text": "transcript",
+      "start": 3.35,
+      "end": 3.85,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-1-2",
+      "overlay_type": "word",
+      "source_segment_id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+      "text": "word-level",
+      "start": 3.85,
+      "end": 4.35,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-1-3",
+      "overlay_type": "word",
+      "source_segment_id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+      "text": "timestamps",
+      "start": 4.35,
+      "end": 4.9,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-1-4",
+      "overlay_type": "word",
+      "source_segment_id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+      "text": "aur",
+      "start": 4.9,
+      "end": 5.1,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-1-5",
+      "overlay_type": "word",
+      "source_segment_id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+      "text": "karaoke",
+      "start": 5.1,
+      "end": 5.45,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-1-6",
+      "overlay_type": "word",
+      "source_segment_id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+      "text": "overlays",
+      "start": 5.45,
+      "end": 5.8,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-1-7",
+      "overlay_type": "word",
+      "source_segment_id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+      "text": "export",
+      "start": 5.8,
+      "end": 6.0,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-1-8",
+      "overlay_type": "word",
+      "source_segment_id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+      "text": "karta",
+      "start": 6.0,
+      "end": 6.08,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-word-1-9",
+      "overlay_type": "word",
+      "source_segment_id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+      "text": "hai.",
+      "start": 6.08,
+      "end": 6.15,
+      "track_index": 4,
+      "is_enabled": true,
+      "style_id": "word_default",
+      "generated": true
+    },
+    {
+      "id": "auto-karaoke-0",
+      "overlay_type": "karaoke",
+      "source_segment_id": "e9a02ad2-3037-4a47-ac0e-88bfc6a17efc",
+      "text": "Namaste, welcome to Whisper Studio on Apple Silicon.",
+      "start": 0.12,
+      "end": 2.95,
+      "track_index": 5,
+      "is_enabled": true,
+      "style_id": "karaoke_base",
+      "highlight_style_id": "karaoke_highlight",
+      "highlight_granularity": "word",
+      "word_highlights": [
+        {
+          "word_index": 0,
+          "word": "Namaste,",
+          "start": 0.12,
+          "end": 0.68
+        },
+        {
+          "word_index": 1,
+          "word": "welcome",
+          "start": 0.7,
+          "end": 1.1
+        },
+        {
+          "word_index": 2,
+          "word": "to",
+          "start": 1.1,
+          "end": 1.24
+        },
+        {
+          "word_index": 3,
+          "word": "Whisper",
+          "start": 1.24,
+          "end": 1.65
+        },
+        {
+          "word_index": 4,
+          "word": "Studio",
+          "start": 1.65,
+          "end": 2.05
+        },
+        {
+          "word_index": 5,
+          "word": "on",
+          "start": 2.05,
+          "end": 2.2
+        },
+        {
+          "word_index": 6,
+          "word": "Apple",
+          "start": 2.2,
+          "end": 2.52
+        },
+        {
+          "word_index": 7,
+          "word": "Silicon.",
+          "start": 2.52,
+          "end": 2.95
+        }
+      ],
+      "generated": true
+    },
+    {
+      "id": "auto-karaoke-1",
+      "overlay_type": "karaoke",
+      "source_segment_id": "f270acdf-2203-4372-a5c3-be7c09ac2e4e",
+      "text": "Yeh transcript word-level timestamps aur karaoke overlays export karta hai.",
+      "start": 3.1,
+      "end": 6.15,
+      "track_index": 5,
+      "is_enabled": true,
+      "style_id": "karaoke_base",
+      "highlight_style_id": "karaoke_highlight",
+      "highlight_granularity": "word",
+      "word_highlights": [
+        {
+          "word_index": 0,
+          "word": "Yeh",
+          "start": 3.1,
+          "end": 3.35
+        },
+        {
+          "word_index": 1,
+          "word": "transcript",
+          "start": 3.35,
+          "end": 3.85
+        },
+        {
+          "word_index": 2,
+          "word": "word-level",
+          "start": 3.85,
+          "end": 4.35
+        },
+        {
+          "word_index": 3,
+          "word": "timestamps",
+          "start": 4.35,
+          "end": 4.9
+        },
+        {
+          "word_index": 4,
+          "word": "aur",
+          "start": 4.9,
+          "end": 5.1
+        },
+        {
+          "word_index": 5,
+          "word": "karaoke",
+          "start": 5.1,
+          "end": 5.45
+        },
+        {
+          "word_index": 6,
+          "word": "overlays",
+          "start": 5.45,
+          "end": 5.8
+        },
+        {
+          "word_index": 7,
+          "word": "export",
+          "start": 5.8,
+          "end": 6.0
+        },
+        {
+          "word_index": 8,
+          "word": "karta",
+          "start": 6.0,
+          "end": 6.08
+        },
+        {
+          "word_index": 9,
+          "word": "hai.",
+          "start": 6.08,
+          "end": 6.15
+        }
+      ],
+      "generated": true
+    }
+  ],
+  "options": {
+    "include_overlay_modes": [
+      "sentence",
+      "word",
+      "karaoke"
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 # Whisper Studio — Project State & Phase Tracker
 
 **Last Updated:** 2026-12-13  
-**Current Phase:** Phase 2 Complete — Ready for Phase 3 (`/phase-3-backend`)
+**Current Phase:** Phase 4 Complete — Media Processing, Word Timestamps & Editing Exports verified (`pytest`); Phase 3 Docker Compose live readiness pending Docker daemon start
 
 ## Architectural Baseline Summary
 - **Platform:** MacBook Air, Apple M5, 16 GB Unified RAM, macOS 27.0 (`26A428`)
@@ -40,11 +40,11 @@
 - [ ] Pass Phase 3 verification gate (`GET /api/v1/health/ready` -> `200`)
 
 ### Phase 4: Media Processing, Word Timestamps & Editing Exports (`/phase-4-media-exports`)
-- [ ] Implement FFmpeg/FFprobe `MediaProcessor` (`backend/app/services/media_processor.py`) extracting 16 kHz mono WAV while preserving audio stream offset
-- [ ] Persist `Project -> MediaFile -> Transcription -> Segments -> Words` with strict timestamp invariants (`start < end`, monotonic ordering, duration bounds)
-- [ ] Implement versioned `exporters.py` (`JSON`, `SRT`, `VTT`, `TXT`, `CSV`, and `Editing Timeline JSON` with overlays and styling metadata)
-- [ ] Save sample exports in `examples/` and write `docs/EXPORT_SCHEMA.md`
-- [ ] Pass Phase 4 verification gate (`pytest` covering SHA-256, audio extraction, timestamp invariants, all 6 export formats)
+- [x] Implement FFmpeg/FFprobe `MediaProcessor` (`backend/app/services/media_processor.py`) extracting 16 kHz mono WAV while preserving audio stream offset
+- [x] Persist `Project -> MediaFile -> Transcription -> Segments -> Words` with strict timestamp invariants (`start < end`, monotonic ordering, duration bounds)
+- [x] Implement versioned `exporters.py` (`JSON`, `SRT`, `VTT`, `TXT`, `CSV`, and `Editing Timeline JSON` with overlays and styling metadata)
+- [x] Save sample exports in `examples/` and write `docs/EXPORT_SCHEMA.md`
+- [x] Pass Phase 4 verification gate (`pytest` covering SHA-256, audio extraction, timestamp invariants, all 6 export formats)
 
 ### Phase 5: Web Dashboard — React + TypeScript + Vite + Tailwind (`/phase-5-frontend`)
 - [ ] Scaffold Vite + React + TypeScript + Tailwind + Lucide + Recharts dark theme in `frontend/`

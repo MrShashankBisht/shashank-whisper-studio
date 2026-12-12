@@ -20,7 +20,10 @@ class ProbedMediaInfo:
     channels: Optional[int] = None
     fps: Optional[float] = None
     audio_stream_offset_sec: float = 0.0
+    video_stream_offset_sec: float = 0.0
     media_kind: str = "audio"
+    audio_codec: Optional[str] = None
+    video_codec: Optional[str] = None
     raw_metadata: Dict[str, Any] | None = None
 
 
@@ -92,7 +95,10 @@ def probe_media_file(
     sample_rate: Optional[int] = None
     channels: Optional[int] = None
     fps: Optional[float] = None
-    audio_offset: float = 0.0
+    audio_start_time: Optional[float] = None
+    video_start_time: Optional[float] = None
+    audio_codec: Optional[str] = None
+    video_codec: Optional[str] = None
     has_video = False
     has_audio = False
 
@@ -100,6 +106,7 @@ def probe_media_file(
         codec_type = stream.get("codec_type")
         if codec_type == "audio" and not has_audio:
             has_audio = True
+            audio_codec = stream.get("codec_name")
             if stream.get("sample_rate"):
                 try:
                     sample_rate = int(stream["sample_rate"])
@@ -112,9 +119,9 @@ def probe_media_file(
                     pass
             if stream.get("start_time") is not None:
                 try:
-                    audio_offset = round(float(stream["start_time"]), 6)
+                    audio_start_time = round(float(stream["start_time"]), 6)
                 except (TypeError, ValueError):
-                    audio_offset = 0.0
+                    audio_start_time = None
             if duration_sec is None and stream.get("duration") is not None:
                 try:
                     duration_sec = round(float(stream["duration"]), 4)
@@ -126,10 +133,24 @@ def probe_media_file(
             if disp.get("attached_pic") == 1:
                 continue
             has_video = True
+            video_codec = stream.get("codec_name")
+            if stream.get("start_time") is not None:
+                try:
+                    video_start_time = round(float(stream["start_time"]), 6)
+                except (TypeError, ValueError):
+                    video_start_time = None
             fps = _parse_fps(stream.get("avg_frame_rate")) or _parse_fps(
                 stream.get("r_frame_rate")
             )
 
+    if audio_start_time is not None and video_start_time is not None:
+        audio_offset = round(audio_start_time - video_start_time, 6)
+    elif audio_start_time is not None:
+        audio_offset = audio_start_time
+    else:
+        audio_offset = 0.0
+
+    video_offset = video_start_time if video_start_time is not None else 0.0
     media_kind = "video" if has_video else "audio"
     return ProbedMediaInfo(
         duration_sec=duration_sec,
@@ -137,6 +158,16 @@ def probe_media_file(
         channels=channels,
         fps=fps,
         audio_stream_offset_sec=audio_offset,
+        video_stream_offset_sec=video_offset,
         media_kind=media_kind,
-        raw_metadata={"format_name": fmt.get("format_name"), "nb_streams": len(streams)},
+        audio_codec=audio_codec,
+        video_codec=video_codec,
+        raw_metadata={
+            "format_name": fmt.get("format_name"),
+            "nb_streams": len(streams),
+            "audio_start_time_sec": audio_start_time,
+            "video_start_time_sec": video_start_time,
+            "audio_codec": audio_codec,
+            "video_codec": video_codec,
+        },
     )
