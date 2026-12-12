@@ -1,7 +1,7 @@
 # Whisper Studio — Project State & Phase Tracker
 
 **Last Updated:** 2026-12-13  
-**Current Phase:** Phase 1 Complete — Ready for Phase 2 (`/phase-2-ai-engine`)
+**Current Phase:** Phase 2 Complete — Ready for Phase 3 (`/phase-3-backend`)
 
 ## Architectural Baseline Summary
 - **Platform:** MacBook Air, Apple M5, 16 GB Unified RAM, macOS 27.0 (`26A428`)
@@ -23,12 +23,12 @@
 - [x] Pass Phase 1 verification gate
 
 ### Phase 2: MLX Whisper AI Engine & Benchmarking (`/phase-2-ai-engine`)
-- [ ] Create isolated Python 3.12 venv at `backend/.venv` via `uv`
-- [ ] Install `mlx`, `mlx-whisper`, `psutil`, `soundfile`, `numpy`, and VAD dependencies
-- [ ] Implement singleton `TranscriptionEngine` in `backend/app/services/transcription_engine.py` (Hindi, English, Hinglish, auto-detect, manual override, VAD, `word_timestamps=True`, `condition_on_previous_text=False`, CPU fallback)
-- [ ] Implement `scripts/benchmark.sh` and `benchmarks/run_benchmark.py` using real speech audio
-- [ ] Record real measured results to `benchmarks/baseline_report.md` (zero fabricated metrics)
-- [ ] Pass Phase 2 verification gate
+- [x] Create isolated Python 3.12 venv at `backend/.venv` via `uv`
+- [x] Install `mlx`, `mlx-whisper`, `psutil`, `soundfile`, `numpy`, and VAD dependencies (`webrtcvad-wheels`, `scipy`, `pydantic-settings`, `pytest`)
+- [x] Implement singleton `TranscriptionEngine` in `backend/app/services/transcription_engine.py` (Hindi, English, Hinglish, auto-detect, manual override, VAD, `word_timestamps=True`, `condition_on_previous_text=False`, CPU fallback)
+- [x] Implement `scripts/benchmark.sh` and `benchmarks/run_benchmark.py` using real speech audio
+- [x] Record real measured results to `benchmarks/baseline_report.md` (zero fabricated metrics: `0.57s` local model load, `6.15x–13.26x` RTF on Apple M5 Metal GPU, `~1735 MB` peak RSS / `~2088 MB` MLX peak)
+- [x] Pass Phase 2 verification gate (`8/8` pytest tests including `RUN_MLX_SMOKE=1` and `./scripts/benchmark.sh` exit `0`)
 
 ### Phase 3: Backend, Database, SHA-256 Registry & Native Worker (`/phase-3-backend`)
 - [ ] Confirm Docker daemon is running (prompt user to start Docker Desktop/OrbStack if stopped)
