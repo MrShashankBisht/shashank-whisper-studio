@@ -1,4 +1,4 @@
-# Whisper Studio — Backend AI Engine & Core Dependencies (Phase 2)
+# Whisper Studio — Backend AI Engine & Web/Worker Dependencies (Phase 2 + Phase 3)
 mlx==0.32.5
 mlx-metal==0.32.5
 mlx-whisper==0.4.3
@@ -10,3 +10,19 @@ webrtcvad-wheels>=2.0.14
 pydantic>=2.10.0
 pydantic-settings>=2.7.0
 pytest>=8.3.0
+pytest-asyncio>=0.25.0
+
+# Phase 3: FastAPI, SQLAlchemy 2.0, Alembic, Redis, Celery, Auth
+fastapi>=0.115.0
+uvicorn[standard]>=0.34.0
+python-multipart>=0.0.20
+sqlalchemy[asyncio]>=2.0.36
+asyncpg>=0.30.0
+psycopg[binary]>=3.2.0
+alembic>=1.14.0
+redis>=5.2.0
+celery>=5.4.0
+pyjwt>=2.10.0
+bcrypt>=4.2.0
+httpx>=0.28.0
+email-validator>=2.2.0
