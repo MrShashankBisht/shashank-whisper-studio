@@ -1,0 +1,38 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python / uv
+backend/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Runtime storage (preserve directory structure via .gitkeep)
+storage/originals/*
+!storage/originals/.gitkeep
+storage/extracted_audio/*
+!storage/extracted_audio/.gitkeep
+storage/transcripts/*
+!storage/transcripts/.gitkeep
+storage/exports/*
+!storage/exports/.gitkeep
+storage/temporary/*
+!storage/temporary/.gitkeep
+storage/logs/*
+!storage/logs/.gitkeep
+
+# OS & editor artifacts
+.DS_Store
+*.swp
+*.swo
