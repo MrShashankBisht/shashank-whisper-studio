@@ -1,6 +1,6 @@
 # Whisper Studio — Environment Baseline
 
-Verified during Phase 1 inspection on `2026-12-13` in `/Users/shashank/Antigravity/whisper-studio-antigravity-pack`.
+Verified during Phase 1 inspection on `2026-12-13` (originally in `/Users/shashank/Antigravity/whisper-studio-antigravity-pack`, configured for `/Users/shashank/Antigravity/shashank-whisper-studio`).
 
 ## 1. Hardware & Operating System
 | Component | Verified Value | Notes |

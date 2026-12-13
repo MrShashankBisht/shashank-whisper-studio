@@ -48,8 +48,9 @@ fi
 load_env "${PROJECT_ROOT}/.env"
 
 VENV_BIN="${PROJECT_ROOT}/backend/.venv/bin"
-if [[ ! -x "${VENV_BIN}/uvicorn" || ! -x "${VENV_BIN}/celery" || ! -x "${VENV_BIN}/alembic" ]]; then
-  echo "Error: backend/.venv is missing required binaries. Run ./scripts/setup.sh first." >&2
+PYTHON_BIN="${VENV_BIN}/python"
+if [[ ! -x "${PYTHON_BIN}" ]] || ! "${PYTHON_BIN}" -c "import uvicorn, celery, alembic" >/dev/null 2>&1; then
+  echo "Error: backend/.venv is missing required packages. Run ./scripts/setup.sh first." >&2
   exit 1
 fi
 
@@ -102,7 +103,7 @@ for attempt in $(seq 1 30); do
 done
 
 echo "==> Applying Alembic migrations..."
-"${VENV_BIN}/alembic" -c "${PROJECT_ROOT}/backend/alembic.ini" upgrade head
+"${PYTHON_BIN}" -m alembic -c "${PROJECT_ROOT}/backend/alembic.ini" upgrade head
 
 BACKEND_HOST="${BACKEND_HOST:-127.0.0.1}"
 BACKEND_PORT="${BACKEND_PORT:-8000}"
@@ -112,7 +113,7 @@ if is_pid_running "${PID_DIR}/backend.pid"; then
   echo "  [ok] FastAPI already running (PID $(cat "${PID_DIR}/backend.pid"))"
 else
   echo "==> Starting native FastAPI server (${BACKEND_HOST}:${BACKEND_PORT})..."
-  nohup "${VENV_BIN}/uvicorn" backend.app.main:app \
+  nohup "${PYTHON_BIN}" -m uvicorn backend.app.main:app \
     --host "${BACKEND_HOST}" \
     --port "${BACKEND_PORT}" \
     >> "${LOG_DIR}/backend.log" 2>&1 &
@@ -124,7 +125,7 @@ if is_pid_running "${PID_DIR}/worker.pid"; then
   echo "  [ok] Celery MLX worker already running (PID $(cat "${PID_DIR}/worker.pid"))"
 else
   echo "==> Starting native Celery MLX worker (--pool=solo --concurrency=1)..."
-  nohup "${VENV_BIN}/celery" -A backend.app.workers.celery_app:celery_app worker \
+  nohup "${PYTHON_BIN}" -m celery -A backend.app.workers.celery_app:celery_app worker \
     --pool="${CELERY_WORKER_POOL:-solo}" \
     --concurrency="${CELERY_WORKER_CONCURRENCY:-1}" \
     --loglevel="${LOG_LEVEL:-INFO}" \

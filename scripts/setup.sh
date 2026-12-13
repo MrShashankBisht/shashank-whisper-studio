@@ -94,15 +94,21 @@ mkdir -p \
 echo "  [ok] Verified storage directories"
 
 # 3. Python 3.12 virtualenv via uv & backend dependencies
-if [[ ! -x "${PROJECT_ROOT}/backend/.venv/bin/python" ]]; then
+EXPECTED_VENV_PYTHON="${PROJECT_ROOT}/backend/.venv/bin/python"
+if [[ -f "${PROJECT_ROOT}/backend/.venv/bin/uvicorn" ]] && ! head -n 1 "${PROJECT_ROOT}/backend/.venv/bin/uvicorn" | grep -qF "${EXPECTED_VENV_PYTHON}"; then
+  echo "==> Detected relocated project directory; recreating backend/.venv..."
+  rm -rf "${PROJECT_ROOT}/backend/.venv"
+fi
+
+if [[ ! -x "${EXPECTED_VENV_PYTHON}" ]]; then
   echo "==> Creating Python 3.12 virtual environment at backend/.venv..."
   uv venv --python "${PYTHON312_BIN}" "${PROJECT_ROOT}/backend/.venv"
 else
-  echo "  [ok] Existing backend/.venv found ($("${PROJECT_ROOT}/backend/.venv/bin/python" --version))"
+  echo "  [ok] Existing backend/.venv found ($("${EXPECTED_VENV_PYTHON}" --version))"
 fi
 
 echo "==> Installing backend dependencies from backend/requirements.txt..."
-uv pip install --python "${PROJECT_ROOT}/backend/.venv/bin/python" -r "${PROJECT_ROOT}/backend/requirements.txt"
+uv pip install --python "${EXPECTED_VENV_PYTHON}" -r "${PROJECT_ROOT}/backend/requirements.txt"
 
 # 4. Frontend dependencies
 echo "==> Installing frontend dependencies..."
@@ -141,5 +147,5 @@ for attempt in $(seq 1 30); do
 done
 
 echo "==> Running Alembic database migrations..."
-"${PROJECT_ROOT}/backend/.venv/bin/alembic" -c "${PROJECT_ROOT}/backend/alembic.ini" upgrade head
+"${EXPECTED_VENV_PYTHON}" -m alembic -c "${PROJECT_ROOT}/backend/alembic.ini" upgrade head
 echo "==> Setup complete."

@@ -4,6 +4,7 @@
 **Current Phase:** Phase 7 Production Hardening & Load Testing Complete (`23 passed` in `RUN_MLX_SMOKE=1 pytest`, `11 passed` in frontend Vitest, `tsc --noEmit` & `vite build` clean); Live Docker (`postgres:5433`, `redis:6379`) + Celery-over-Redis E2E remains gated on starting Docker Desktop on host
 
 ## Architectural Baseline Summary
+- **Project / Folder Name:** `shashank-whisper-studio` (UI brand `Whisper Studio`; PostgreSQL DB/user `whisper_studio` preserved)
 - **Platform:** MacBook Air, Apple M5, 16 GB Unified RAM, macOS 27.0 (`26A428`)
 - **Python:** `3.12.13` (`/opt/homebrew/bin/python3.12`) via `uv` `0.12.15` (`backend/.venv` starting Phase 2)
 - **AI Execution:** Native macOS MLX Whisper (`mlx-community/whisper-large-v3-turbo` default), single model per worker (`--pool=solo --concurrency=1`)
