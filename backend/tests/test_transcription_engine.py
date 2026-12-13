@@ -140,7 +140,7 @@ def test_cpu_fallback_when_metal_fails() -> None:
     # Modulated tone so VAD treats it as active or disable VAD for deterministic call
     audio = 0.3 * np.sin(2.0 * np.pi * 300.0 * t)
 
-    settings = Settings(allow_cpu_fallback=True, enable_vad=False)
+    settings = Settings(whisper_engine="mlx", allow_cpu_fallback=True, enable_vad=False)
     engine = TranscriptionEngine(settings=settings)
 
     calls: List[bool] = []
@@ -180,6 +180,75 @@ def test_cpu_fallback_when_metal_fails() -> None:
     assert result.metrics.device == "cpu"
     assert result.text == "Fallback test"
     assert len(result.segments[0].words) == 2
+
+
+def test_faster_whisper_cuda_defaults_and_cpu_fallback() -> None:
+    from types import SimpleNamespace
+    from backend.app.services.transcription_engine import (
+        detect_faster_whisper_device_and_compute,
+        map_to_faster_whisper_model,
+        select_engine,
+    )
+
+    assert select_engine(Settings(whisper_engine="faster-whisper")) == "faster-whisper"
+    assert select_engine(Settings(whisper_engine="mlx")) == "mlx"
+    assert map_to_faster_whisper_model("mlx-community/whisper-small") == "small"
+    assert map_to_faster_whisper_model("mlx-community/whisper-large-v3-turbo") == "large-v3-turbo"
+
+    fake_ct2 = SimpleNamespace(
+        get_cuda_device_count=lambda: 1,
+        get_supported_compute_types=lambda dev: {"int8_float16", "int8", "float32"} if dev == "cuda" else {"int8"},
+    )
+    with patch.dict("sys.modules", {"ctranslate2": fake_ct2}):
+        dev, comp = detect_faster_whisper_device_and_compute(Settings())
+        assert (dev, comp) == ("cuda", "int8_float16")
+        dev_cpu, comp_cpu = detect_faster_whisper_device_and_compute(Settings(), force_cpu=True)
+        assert (dev_cpu, comp_cpu) == ("cpu", "int8")
+
+    sr = 16000
+    t = np.linspace(0, 1.0, sr, endpoint=False, dtype=np.float32)
+    audio = 0.3 * np.sin(2.0 * np.pi * 300.0 * t)
+    engine = TranscriptionEngine(
+        settings=Settings(whisper_engine="faster-whisper", allow_cpu_fallback=True, enable_vad=False)
+    )
+    calls: List[bool] = []
+
+    def fake_run_fw(**kwargs: Any) -> Tuple[Dict[str, Any], float, str]:
+        force_cpu = bool(kwargs["force_cpu"])
+        calls.append(force_cpu)
+        if not force_cpu:
+            raise RuntimeError("Simulated CUDA OOM on 4GB VRAM")
+        return (
+            {
+                "text": "FasterWhisper CPU fallback",
+                "language": "en",
+                "segments": [
+                    {
+                        "start": 0.0,
+                        "end": 0.8,
+                        "text": "FasterWhisper CPU fallback",
+                        "words": [
+                            {"word": "FasterWhisper", "start": 0.0, "end": 0.4, "probability": 0.92},
+                            {"word": "CPU", "start": 0.4, "end": 0.6, "probability": 0.91},
+                            {"word": "fallback", "start": 0.6, "end": 0.8, "probability": 0.90},
+                        ],
+                    }
+                ],
+                "_inference_duration_sec": 0.3,
+                "_mlx_peak_memory_mb": None,
+            },
+            0.4,
+            "cpu",
+        )
+
+    with patch.object(engine, "_run_faster_whisper_transcribe", side_effect=fake_run_fw):
+        result = engine.transcribe(audio, sample_rate=sr, language="en")
+
+    assert calls == [False, True]
+    assert result.metrics.fallback_used is True
+    assert result.metrics.device == "cpu"
+    assert result.text == "FasterWhisper CPU fallback"
+    assert len(result.segments[0].words) == 3
 
 
 @pytest.mark.skipif(

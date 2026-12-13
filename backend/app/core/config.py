@@ -1,5 +1,7 @@
 """Application configuration loaded from environment variables and .env."""
 
+import shutil
+import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import List
@@ -10,8 +12,20 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
+def _default_binary(name: str) -> str:
+    """Resolve media binary path cross-platform (PATH first, then Homebrew on macOS)."""
+    found = shutil.which(name)
+    if found:
+        return found
+    if sys.platform == "darwin":
+        homebrew = Path(f"/opt/homebrew/bin/{name}")
+        if homebrew.is_file():
+            return str(homebrew)
+    return name
+
+
 class Settings(BaseSettings):
-    """Runtime settings for Whisper Studio backend, API, worker, and MLX engine."""
+    """Runtime settings for Whisper Studio backend, API, worker, and transcription engine."""
 
     model_config = SettingsConfigDict(
         env_file=str(PROJECT_ROOT / ".env"),
@@ -26,6 +40,7 @@ class Settings(BaseSettings):
     debug: bool = False
     log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"
+    root_path: str = ""
     backend_host: str = "127.0.0.1"
     backend_port: int = 8000
     frontend_url: str = "http://localhost:5173"
@@ -46,7 +61,7 @@ class Settings(BaseSettings):
         "postgresql+psycopg://whisper_studio:change_me_postgres_password@127.0.0.1:5433/whisper_studio"
     )
 
-    # Redis & Celery (Native macOS MLX worker + Docker Redis on 6379)
+    # Redis & Celery
     redis_host: str = "127.0.0.1"
     redis_port: int = 6379
     redis_db: int = 0
@@ -59,7 +74,14 @@ class Settings(BaseSettings):
     worker_heartbeat_interval_sec: int = 10
     stale_job_timeout_sec: int = 1800
 
-    # Apple Silicon MLX Whisper Engine
+    # Cross-Platform Whisper Engine (auto | mlx | faster-whisper)
+    whisper_engine: str = "auto"
+    faster_whisper_device: str = "auto"
+    faster_whisper_compute_type: str = "auto"
+    faster_whisper_cpu_threads: int = 4
+    faster_whisper_beam_size: int = 5
+
+    # Model selection & cache (canonical IDs work across MLX and Faster-Whisper)
     mlx_default_model: str = "mlx-community/whisper-large-v3-turbo"
     mlx_allowed_models: List[str] = Field(
         default_factory=lambda: [
@@ -76,9 +98,9 @@ class Settings(BaseSettings):
     enable_vad: bool = True
     allow_cpu_fallback: bool = True
 
-    # Media Processing
-    ffmpeg_path: str = "/opt/homebrew/bin/ffmpeg"
-    ffprobe_path: str = "/opt/homebrew/bin/ffprobe"
+    # Media Processing (cross-platform PATH resolution)
+    ffmpeg_path: str = Field(default_factory=lambda: _default_binary("ffmpeg"))
+    ffprobe_path: str = Field(default_factory=lambda: _default_binary("ffprobe"))
     audio_sample_rate: int = 16000
     audio_channels: int = 1
 

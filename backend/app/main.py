@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 async def _seed_model_registry() -> None:
-    """Ensure configured MLX Whisper models exist in model_registry."""
+    """Ensure configured Whisper models exist in model_registry."""
     settings = get_settings()
     factory = get_async_session_factory()
     async with factory() as db:
@@ -28,6 +28,11 @@ async def _seed_model_registry() -> None:
                 (await db.execute(select(ModelRegistry.model_id))).scalars().all()
             )
             added = False
+            engine_label = (
+                "faster-whisper"
+                if settings.whisper_engine == "faster-whisper"
+                else "mlx-whisper"
+            )
             for model_id in settings.mlx_allowed_models:
                 if model_id in existing_ids:
                     continue
@@ -36,7 +41,7 @@ async def _seed_model_registry() -> None:
                     ModelRegistry(
                         model_id=model_id,
                         display_name=display,
-                        engine="mlx-whisper",
+                        engine=engine_label,
                         is_enabled=True,
                         is_default=(model_id == settings.mlx_default_model),
                         is_downloaded=False,
@@ -65,10 +70,11 @@ def create_app() -> FastAPI:
     application = FastAPI(
         title=settings.app_name,
         version="0.1.0",
-        description="Self-hosted Apple Silicon MLX Whisper transcription and media intelligence API.",
+        description="Self-hosted cross-platform Whisper transcription (MLX / Faster-Whisper CUDA) and media intelligence API.",
         openapi_url=f"{settings.api_v1_prefix}/openapi.json",
-        docs_url="/docs",
-        redoc_url="/redoc",
+        docs_url=f"{settings.api_v1_prefix}/docs",
+        redoc_url=f"{settings.api_v1_prefix}/redoc",
+        root_path=settings.root_path,
         lifespan=lifespan,
     )
 

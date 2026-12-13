@@ -1,16 +1,19 @@
-"""Reusable Apple Silicon MLX Whisper Transcription Engine.
+"""Cross-platform Whisper Transcription Engine (Apple Silicon MLX + Faster-Whisper CUDA/CPU).
 
-Provides a thread-safe singleton model loader sized for 16 GB Unified RAM,
-supporting Hindi, English, Hinglish, auto language detection, manual language
-overrides, audio normalization, WebRTC VAD silence handling, word-level
-timestamps, and automatic CPU fallback if Metal GPU execution fails.
+Provides a thread-safe singleton model loader sized for 16 GB Unified RAM (macOS MLX)
+and 4 GB VRAM NVIDIA GPUs (GTX 1050 via CTranslate2 int8_float16/int8 with CPU fallback),
+supporting Hindi, English, Hinglish, auto language detection, manual language overrides,
+audio normalization, WebRTC VAD silence handling, and word-level timestamps.
 """
 
 from __future__ import annotations
 
 import gc
+import importlib.util
 import logging
+import platform
 import resource
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -36,6 +39,19 @@ MODEL_ALIASES: Dict[str, str] = {
     "large-v3": "mlx-community/whisper-large-v3",
     "large-v3-turbo": "mlx-community/whisper-large-v3-turbo",
 }
+
+FASTER_WHISPER_MODEL_MAP: Dict[str, str] = {
+    "mlx-community/whisper-small": "small",
+    "mlx-community/whisper-medium": "medium",
+    "mlx-community/whisper-large-v3": "large-v3",
+    "mlx-community/whisper-large-v3-turbo": "large-v3-turbo",
+    "Systran/faster-whisper-small": "small",
+    "Systran/faster-whisper-medium": "medium",
+    "Systran/faster-whisper-large-v3": "large-v3",
+    "mobiuslabsgmbh/faster-whisper-large-v3-turbo": "large-v3-turbo",
+}
+
+VALID_ENGINES = {"auto", "mlx", "faster-whisper"}
 
 LANGUAGE_ALIASES: Dict[str, Optional[str]] = {
     "auto": None,
@@ -151,8 +167,76 @@ class TranscriptionResult:
         }
 
 
+def select_engine(settings: Settings) -> str:
+    """Resolve active transcription backend ('mlx' or 'faster-whisper')."""
+    configured = (settings.whisper_engine or "auto").strip().lower()
+    if configured not in VALID_ENGINES:
+        raise ValueError(
+            f"Unsupported WHISPER_ENGINE '{settings.whisper_engine}'. Must be one of {sorted(VALID_ENGINES)}"
+        )
+    if configured != "auto":
+        return configured
+    if (
+        sys.platform == "darwin"
+        and platform.machine() == "arm64"
+        and importlib.util.find_spec("mlx_whisper") is not None
+    ):
+        return "mlx"
+    return "faster-whisper"
+
+
+def map_to_faster_whisper_model(model_id: str) -> str:
+    """Map canonical/MLX model IDs to Faster-Whisper model names or local paths."""
+    local_candidate = Path(model_id)
+    if local_candidate.exists():
+        return str(local_candidate.resolve())
+    return FASTER_WHISPER_MODEL_MAP.get(model_id, model_id)
+
+
+def detect_faster_whisper_device_and_compute(
+    settings: Settings,
+    *,
+    force_cpu: bool = False,
+) -> Tuple[str, str]:
+    """Select CTranslate2 device and compute_type tuned for 4 GB VRAM GPUs and CPU fallback."""
+    import ctranslate2
+
+    req_device = (settings.faster_whisper_device or "auto").strip().lower()
+    req_compute = (settings.faster_whisper_compute_type or "auto").strip().lower()
+
+    if force_cpu or req_device == "cpu":
+        compute_type = "int8" if req_compute == "auto" else req_compute
+        return "cpu", compute_type
+
+    try:
+        cuda_count = int(ctranslate2.get_cuda_device_count())
+    except Exception:
+        cuda_count = 0
+
+    if cuda_count > 0 and req_device in {"auto", "cuda"}:
+        if req_compute == "auto":
+            try:
+                supported = set(ctranslate2.get_supported_compute_types("cuda"))
+            except Exception:
+                supported = set()
+            # Safe defaults for 4 GB VRAM GPUs (e.g., GTX 1050): prefer int8_float16 then int8
+            for candidate in ("int8_float16", "int8", "float16", "float32"):
+                if candidate in supported:
+                    return "cuda", candidate
+            return "cuda", "int8"
+        return "cuda", req_compute
+
+    if req_device == "cuda" and cuda_count == 0:
+        raise RuntimeError(
+            "FASTER_WHISPER_DEVICE=cuda requested, but no CUDA devices are available."
+        )
+
+    compute_type = "int8" if req_compute == "auto" else req_compute
+    return "cpu", compute_type
+
+
 def resolve_model_id(model_name_or_alias: Optional[str], settings: Settings) -> str:
-    """Resolve shorthand model names or validate configured MLX model IDs."""
+    """Resolve shorthand model names or validate configured Whisper model IDs."""
     raw = (model_name_or_alias or settings.mlx_default_model).strip()
     resolved = MODEL_ALIASES.get(raw.lower(), raw)
 
@@ -160,10 +244,10 @@ def resolve_model_id(model_name_or_alias: Optional[str], settings: Settings) -> 
     if local_candidate.exists():
         return str(local_candidate.resolve())
 
-    allowed = set(settings.mlx_allowed_models)
-    if allowed and resolved not in allowed:
+    allowed = set(settings.mlx_allowed_models) | set(FASTER_WHISPER_MODEL_MAP.keys())
+    if settings.mlx_allowed_models and resolved not in allowed:
         raise ValueError(
-            f"Model '{resolved}' is not in allowed models: {sorted(allowed)}"
+            f"Model '{resolved}' is not in allowed models: {sorted(settings.mlx_allowed_models)}"
         )
     return resolved
 
@@ -236,12 +320,18 @@ def normalize_audio(
 def load_audio_file(
     audio_path: Union[str, Path],
     target_sample_rate: int = 16000,
-    ffmpeg_path: str = "/opt/homebrew/bin/ffmpeg",
+    ffmpeg_path: Optional[str] = None,
 ) -> Tuple[np.ndarray, float]:
     """Load audio from disk via soundfile with FFmpeg fallback for video/containers."""
     path = Path(audio_path)
     if not path.is_file():
         raise FileNotFoundError(f"Audio file not found: {path}")
+
+    resolved_ffmpeg = ffmpeg_path or shutil.which("ffmpeg") or (
+        "/opt/homebrew/bin/ffmpeg"
+        if sys.platform == "darwin" and Path("/opt/homebrew/bin/ffmpeg").is_file()
+        else "ffmpeg"
+    )
 
     try:
         samples, sr = sf.read(str(path), dtype="float32", always_2d=True)
@@ -252,7 +342,7 @@ def load_audio_file(
         )
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp_wav:
             cmd = [
-                ffmpeg_path,
+                resolved_ffmpeg,
                 "-y",
                 "-i",
                 str(path),
@@ -462,7 +552,7 @@ def sanitize_segments(
 
 
 class TranscriptionEngine:
-    """Thread-safe singleton MLX Whisper transcription engine."""
+    """Thread-safe singleton Whisper transcription engine (MLX / Faster-Whisper)."""
 
     _instance: Optional["TranscriptionEngine"] = None
     _instance_lock = threading.Lock()
@@ -473,7 +563,10 @@ class TranscriptionEngine:
         self._loaded_model_id: Optional[str] = None
         self._loaded_local_path: Optional[str] = None
         self._loaded_dtype_name: Optional[str] = None
-        self._active_device: str = "gpu"
+        self._fw_model: Any = None
+        self._fw_device: Optional[str] = None
+        self._fw_compute_type: Optional[str] = None
+        self._active_device: str = "cpu"
         self._last_load_time_sec: float = 0.0
 
     @classmethod
@@ -503,7 +596,7 @@ class TranscriptionEngine:
         return self._active_device
 
     def unload_model(self) -> None:
-        """Release any resident Whisper weights from Unified Memory."""
+        """Release any resident Whisper weights from GPU/Unified/System memory."""
         with self._op_lock:
             self._clear_model_holder()
 
@@ -519,6 +612,9 @@ class TranscriptionEngine:
                     mx.clear_cache()
             except Exception:
                 pass
+        self._fw_model = None
+        self._fw_device = None
+        self._fw_compute_type = None
         self._loaded_model_id = None
         self._loaded_local_path = None
         self._loaded_dtype_name = None
@@ -689,6 +785,13 @@ class TranscriptionEngine:
                 flat_clips.extend([seg.start, seg.end])
             clip_timestamps = flat_clips
 
+        engine_kind = select_engine(self.settings)
+        runner = (
+            self._run_mlx_transcribe
+            if engine_kind == "mlx"
+            else self._run_faster_whisper_transcribe
+        )
+
         with self._op_lock:
             fallback_used = False
             load_time_sec = 0.0
@@ -696,7 +799,7 @@ class TranscriptionEngine:
             raw_result: Dict[str, Any]
 
             try:
-                raw_result, load_time_sec, device_name = self._run_mlx_transcribe(
+                raw_result, load_time_sec, device_name = runner(
                     waveform=waveform,
                     model_id=model_id,
                     whisper_lang=whisper_lang,
@@ -710,17 +813,18 @@ class TranscriptionEngine:
             except Exception as gpu_exc:
                 if not self.settings.allow_cpu_fallback:
                     raise TranscriptionEngineError(
-                        f"MLX Metal transcription failed and CPU fallback is disabled: {gpu_exc}"
+                        f"{engine_kind} transcription failed and CPU fallback is disabled: {gpu_exc}"
                     ) from gpu_exc
 
                 logger.warning(
-                    "MLX Metal execution failed (%s); falling back to CPU.",
+                    "%s primary execution failed (%s); falling back to CPU.",
+                    engine_kind,
                     gpu_exc,
                 )
                 fallback_used = True
                 self._clear_model_holder()
                 try:
-                    raw_result, cpu_load_time, device_name = self._run_mlx_transcribe(
+                    raw_result, cpu_load_time, device_name = runner(
                         waveform=waveform,
                         model_id=model_id,
                         whisper_lang=whisper_lang,
@@ -734,7 +838,7 @@ class TranscriptionEngine:
                     load_time_sec += cpu_load_time
                 except Exception as cpu_exc:
                     raise TranscriptionEngineError(
-                        f"Transcription failed on both Metal GPU and CPU: {cpu_exc}"
+                        f"Transcription failed on both primary device and CPU ({engine_kind}): {cpu_exc}"
                     ) from cpu_exc
 
         # Measure processing time excluding cold model load for pure inference RTF,
@@ -844,6 +948,124 @@ class TranscriptionEngine:
 
         result["_inference_duration_sec"] = infer_duration
         result["_mlx_peak_memory_mb"] = mlx_peak_mb
+        return result, load_time_sec, device_name
+
+    def _ensure_faster_whisper_loaded(
+        self,
+        model_id: str,
+        *,
+        force_cpu: bool = False,
+    ) -> Tuple[Any, float, str, str]:
+        """Ensure exactly one Faster-Whisper model is loaded (4 GB VRAM safe)."""
+        from faster_whisper import WhisperModel
+
+        device, compute_type = detect_faster_whisper_device_and_compute(
+            self.settings,
+            force_cpu=force_cpu,
+        )
+        fw_model_name = map_to_faster_whisper_model(model_id)
+
+        if (
+            self._fw_model is not None
+            and self._loaded_model_id == model_id
+            and self._fw_device == device
+            and self._fw_compute_type == compute_type
+        ):
+            self._active_device = device
+            return self._fw_model, 0.0, device, compute_type
+
+        if self._fw_model is not None:
+            self._clear_model_holder()
+
+        cache_dir = self.settings.mlx_model_cache_dir
+        cache_dir.mkdir(parents=True, exist_ok=True)
+
+        load_start = time.perf_counter()
+        fw_model = WhisperModel(
+            fw_model_name,
+            device=device,
+            compute_type=compute_type,
+            cpu_threads=self.settings.faster_whisper_cpu_threads,
+            download_root=str(cache_dir),
+        )
+        load_time = time.perf_counter() - load_start
+
+        self._fw_model = fw_model
+        self._fw_device = device
+        self._fw_compute_type = compute_type
+        self._loaded_model_id = model_id
+        self._loaded_local_path = fw_model_name
+        self._loaded_dtype_name = compute_type
+        self._active_device = device
+        self._last_load_time_sec = load_time
+        return fw_model, load_time, device, compute_type
+
+    def _run_faster_whisper_transcribe(
+        self,
+        *,
+        waveform: np.ndarray,
+        model_id: str,
+        whisper_lang: Optional[str],
+        initial_prompt: Optional[str],
+        word_timestamps: bool,
+        condition_on_previous_text: bool,
+        clip_timestamps: Union[str, List[float]],
+        task: str,
+        force_cpu: bool,
+    ) -> Tuple[Dict[str, Any], float, str]:
+        fw_model, load_time_sec, device_name, _compute_type = (
+            self._ensure_faster_whisper_loaded(model_id, force_cpu=force_cpu)
+        )
+
+        decode_kwargs: Dict[str, Any] = {
+            "beam_size": self.settings.faster_whisper_beam_size,
+            "word_timestamps": word_timestamps,
+            "condition_on_previous_text": condition_on_previous_text,
+            "task": task,
+            "vad_filter": False,
+        }
+        if isinstance(clip_timestamps, list) and clip_timestamps:
+            decode_kwargs["clip_timestamps"] = clip_timestamps
+        if whisper_lang is not None:
+            decode_kwargs["language"] = whisper_lang
+        if initial_prompt:
+            decode_kwargs["initial_prompt"] = initial_prompt
+
+        infer_start = time.perf_counter()
+        segments_gen, info = fw_model.transcribe(waveform, **decode_kwargs)
+        raw_segments: List[Dict[str, Any]] = []
+        for seg in segments_gen:
+            words_list: List[Dict[str, Any]] = []
+            if word_timestamps and getattr(seg, "words", None):
+                for w in seg.words:
+                    words_list.append(
+                        {
+                            "word": w.word,
+                            "start": w.start,
+                            "end": w.end,
+                            "probability": getattr(w, "probability", None),
+                        }
+                    )
+            raw_segments.append(
+                {
+                    "start": seg.start,
+                    "end": seg.end,
+                    "text": seg.text,
+                    "words": words_list,
+                    "avg_logprob": getattr(seg, "avg_logprob", None),
+                    "no_speech_prob": getattr(seg, "no_speech_prob", None),
+                    "compression_ratio": getattr(seg, "compression_ratio", None),
+                }
+            )
+        infer_duration = time.perf_counter() - infer_start
+
+        result: Dict[str, Any] = {
+            "text": " ".join(str(s["text"]).strip() for s in raw_segments).strip(),
+            "language": getattr(info, "language", whisper_lang),
+            "segments": raw_segments,
+            "_inference_duration_sec": infer_duration,
+            "_mlx_peak_memory_mb": None,
+        }
         return result, load_time_sec, device_name
 
 

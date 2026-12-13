@@ -34,7 +34,7 @@ _heartbeat_thread: Optional[threading.Thread] = None
 _active_job_id_lock = threading.Lock()
 _active_job_id: Optional[uuid.UUID] = None
 _worker_hostname = socket.gethostname()
-_worker_name = f"mlx-worker@{_worker_hostname}"
+_worker_name = f"whisper-worker@{_worker_hostname}"
 
 
 def _set_active_job(job_id: Optional[uuid.UUID]) -> None:
