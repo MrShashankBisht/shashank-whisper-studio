@@ -564,12 +564,21 @@ class TranscriptionEngine:
         else:
             cache_dir = self.settings.mlx_model_cache_dir
             cache_dir.mkdir(parents=True, exist_ok=True)
-            local_path = str(
-                snapshot_download(
-                    repo_id=model_id,
-                    cache_dir=str(cache_dir),
+            try:
+                local_path = str(
+                    snapshot_download(
+                        repo_id=model_id,
+                        cache_dir=str(cache_dir),
+                        local_files_only=True,
+                    )
                 )
-            )
+            except Exception:
+                local_path = str(
+                    snapshot_download(
+                        repo_id=model_id,
+                        cache_dir=str(cache_dir),
+                    )
+                )
 
         ModelHolder.get_model(local_path, dtype)
         load_time = time.perf_counter() - load_start

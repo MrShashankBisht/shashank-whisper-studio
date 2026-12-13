@@ -14,9 +14,23 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-from backend.app.core.config import Settings, get_settings
+from backend.app.core.config import PROJECT_ROOT, Settings, get_settings
 from backend.app.services.file_registry import resolve_safe_storage_path, stream_hash_file
 from backend.app.services.media_probe import ProbedMediaInfo, probe_media_file
+
+
+def _redact_internal_paths(text: str, settings: Settings) -> str:
+    """Strip host filesystem root prefixes before surfacing errors to API callers."""
+    redacted = text
+    for prefix in (
+        str(settings.storage_root.resolve()),
+        str(settings.storage_root),
+        str(PROJECT_ROOT.resolve()),
+        str(PROJECT_ROOT),
+    ):
+        if prefix:
+            redacted = redacted.replace(prefix, "<storage>")
+    return redacted
 
 
 class MediaProcessingError(RuntimeError):
@@ -49,7 +63,7 @@ class MediaProcessor:
     def probe(self, file_path: Path) -> ProbedMediaInfo:
         """Probe container and stream metadata for a media file."""
         if not file_path.is_file():
-            raise MediaProcessingError(f"Media file does not exist: {file_path}")
+            raise MediaProcessingError(f"Media file does not exist: {file_path.name}")
         return probe_media_file(file_path, settings=self.settings)
 
     def extract_audio(
@@ -65,7 +79,7 @@ class MediaProcessor:
         temporary staging file in ``storage/temporary`` and never modifies ``source_path``.
         """
         if not source_path.is_file():
-            raise MediaProcessingError(f"Source media file not found: {source_path}")
+            raise MediaProcessingError(f"Source media file not found: {source_path.name}")
 
         source_probe = self.probe(source_path)
 
@@ -109,7 +123,10 @@ class MediaProcessor:
                     check=False,
                 )
                 if proc.returncode != 0 or not tmp_part_path.is_file():
-                    err_tail = (proc.stderr or "").strip()[-800:]
+                    err_tail = _redact_internal_paths(
+                        (proc.stderr or "").strip()[-800:],
+                        self.settings,
+                    )
                     raise MediaProcessingError(
                         f"FFmpeg audio extraction failed (code={proc.returncode}): {err_tail}"
                     )

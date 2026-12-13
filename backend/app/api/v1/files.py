@@ -290,7 +290,13 @@ async def extract_media_audio(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media file not found.")
 
     registry = FileRegistry(settings=settings)
-    source_path = registry.resolve_media_path(row)
+    try:
+        source_path = registry.resolve_media_path(row)
+    except PathTraversalError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid stored media path.",
+        ) from exc
     processor = MediaProcessor(settings=settings)
     try:
         extracted = processor.extract_audio(
@@ -355,7 +361,13 @@ async def download_media_file(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media file not found.")
 
     registry = FileRegistry(settings=settings)
-    resolved = registry.resolve_media_path(row)
+    try:
+        resolved = registry.resolve_media_path(row)
+    except PathTraversalError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid stored media path.",
+        ) from exc
     if not resolved.is_file():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

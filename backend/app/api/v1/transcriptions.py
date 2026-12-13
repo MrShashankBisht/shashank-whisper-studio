@@ -282,6 +282,73 @@ async def cancel_transcription_job(
     return TranscriptionJobResponse.model_validate(job)
 
 
+@router.post("/{job_id}/retry", response_model=TranscriptionJobResponse)
+async def retry_transcription_job(
+    job_id: uuid.UUID,
+    request: Request,
+    auth: AuthContext = Depends(get_current_auth),
+    db: AsyncSession = Depends(get_db),
+) -> TranscriptionJobResponse:
+    """Re-queue a failed or cancelled transcription job onto the MLX worker."""
+    job = (
+        await db.execute(
+            select(TranscriptionJob).where(
+                TranscriptionJob.id == job_id,
+                TranscriptionJob.created_by_id == auth.user.id,
+                TranscriptionJob.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if job is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Transcription job not found.",
+        )
+
+    if job.status not in {"failed", "cancelled"}:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Only failed or cancelled jobs can be retried (current status: '{job.status}').",
+        )
+
+    now = datetime.now(timezone.utc)
+    job.status = "queued"
+    job.stage = "queued"
+    job.progress_pct = 0.0
+    job.error_message = None
+    job.started_at = None
+    job.completed_at = None
+    job.last_heartbeat_at = None
+    job.queue_wait_sec = None
+    job.queued_at = now
+
+    await record_audit_log(
+        db,
+        request=request,
+        auth=auth,
+        action="transcription.retry",
+        resource_type="transcription_job",
+        resource_id=str(job.id),
+        status_code=200,
+    )
+    await db.commit()
+    await db.refresh(job)
+
+    async_res = transcribe_media_task.delay(str(job.id))
+    job.celery_task_id = async_res.id
+    await db.commit()
+    await db.refresh(job)
+
+    await publish_job_event_async(
+        job_id=job.id,
+        status=job.status,
+        stage=job.stage,
+        progress_pct=job.progress_pct,
+        message="Job re-queued for MLX transcription.",
+    )
+    return TranscriptionJobResponse.model_validate(job)
+
+
 @router.get("/{job_id}/events")
 async def stream_transcription_events(
     job_id: uuid.UUID,

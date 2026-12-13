@@ -345,6 +345,8 @@ export const apiClient = {
     requestJson<TranscriptionJobDetailResponse>(`/transcriptions/${jobId}`),
   cancelTranscription: (jobId: string) =>
     requestJson<TranscriptionJobResponse>(`/transcriptions/${jobId}/cancel`, { method: 'POST' }),
+  retryTranscription: (jobId: string) =>
+    requestJson<TranscriptionJobResponse>(`/transcriptions/${jobId}/retry`, { method: 'POST' }),
 
   // Segments, Overlays & Revisions
   listSegmentsForResult: (resultId: string, page = 1, pageSize = 200) =>

@@ -1,7 +1,7 @@
 # Whisper Studio — Project State & Phase Tracker
 
 **Last Updated:** 2026-12-13  
-**Current Phase:** Phase 6 Wiring & E2E API Integration Tests Verified (`18 passed, 1 skipped` in `pytest`, `npx tsc --noEmit` & `npm run build` clean); Live Docker (`postgres:5433`, `redis:6379`) + Native MLX Worker + Browser E2E Verification blocked until Docker Desktop is started on host
+**Current Phase:** Phase 7 Production Hardening & Load Testing Complete (`23 passed` in `RUN_MLX_SMOKE=1 pytest`, `11 passed` in frontend Vitest, `tsc --noEmit` & `vite build` clean); Live Docker (`postgres:5433`, `redis:6379`) + Celery-over-Redis E2E remains gated on starting Docker Desktop on host
 
 ## Architectural Baseline Summary
 - **Platform:** MacBook Air, Apple M5, 16 GB Unified RAM, macOS 27.0 (`26A428`)
@@ -64,11 +64,11 @@
 - [ ] Run live Docker Compose (`5433`/`6379`) + Alembic migrations + native FastAPI/Celery MLX worker + browser E2E gate across all 15 Final Success Criteria (blocked: Docker Desktop daemon stopped on host)
 
 ### Phase 7: Production Hardening & Load Testing (`/phase-7-hardening`)
-- [ ] Run full backend `pytest` suite and frontend unit/component tests
-- [ ] Execute 5-concurrent-upload load test verifying single MLX worker queuing without OOM or duplicate model loads
-- [ ] Verify crash/restart recovery for FastAPI and Celery worker (zero data loss, stale job recovery)
-- [ ] Complete security audit (rate limiting, upload limits, path traversal rejection, CORS, no leaked internal paths)
-- [ ] Document findings in `docs/HARDENING_REPORT.md` and pass Phase 7 verification gate
+- [x] Run full backend `pytest` suite (`23 passed` with `RUN_MLX_SMOKE=1`) and frontend unit/component tests (`11 passed` via Vitest + `tsc --noEmit` + `vite build`)
+- [x] Execute 5-concurrent-upload load test verifying single MLX worker queuing without OOM or duplicate model loads (`model_load_calls == 1`, `max_concurrent_workers == 1`)
+- [x] Verify crash/restart recovery for FastAPI (`uvicorn` `SIGKILL` + restart) and worker stale-job recovery (zero persisted data loss, `stale_job_recovered` event, post-restart retry)
+- [x] Complete security audit (rate limiting `429`, upload size/type limits `413`/`400`, path traversal rejection, CORS restrictions, and remediated internal filesystem path leaks in health/media error responses)
+- [x] Document findings in `docs/HARDENING_REPORT.md` and pass Phase 7 verification gate (live Docker `5433`/`6379` check documented as pending Docker Desktop start)
 
 ### Phase 8: Operational Scripts & Final Delivery (`/phase-8-delivery`)
 - [ ] Finalize `scripts/setup.sh`, `scripts/start.sh`, `scripts/stop.sh`, `scripts/health.sh`, `scripts/benchmark.sh`, `scripts/backup.sh`

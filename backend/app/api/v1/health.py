@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import shutil
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict
@@ -16,6 +17,7 @@ from backend.app.core.config import Settings, get_settings
 from backend.app.core.database import get_db
 from backend.app.models.system import WorkerStatus
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/health", tags=["health"])
 
 
@@ -51,7 +53,8 @@ async def readiness(
         checks["postgres"] = {"status": "ok"}
     except Exception as exc:
         healthy = False
-        checks["postgres"] = {"status": "error", "detail": str(exc)}
+        logger.warning("PostgreSQL readiness check failed: %s", exc)
+        checks["postgres"] = {"status": "error", "detail": "PostgreSQL connection unavailable."}
 
     # Redis check
     redis_client = aioredis.from_url(settings.redis_url, decode_responses=True)
@@ -62,17 +65,19 @@ async def readiness(
             healthy = False
     except Exception as exc:
         healthy = False
-        checks["redis"] = {"status": "error", "detail": str(exc)}
+        logger.warning("Redis readiness check failed: %s", exc)
+        checks["redis"] = {"status": "error", "detail": "Redis broker unavailable."}
     finally:
         await redis_client.aclose()
 
     # Storage writability check
     try:
         settings.ensure_storage_dirs()
-        checks["storage"] = {"status": "ok", "root": str(settings.storage_root)}
+        checks["storage"] = {"status": "ok", "root": "./storage"}
     except Exception as exc:
         healthy = False
-        checks["storage"] = {"status": "error", "detail": str(exc)}
+        logger.warning("Storage readiness check failed: %s", exc)
+        checks["storage"] = {"status": "error", "detail": "Storage directory check failed."}
 
     # Worker heartbeat visibility (informational unless DB down)
     if checks["postgres"]["status"] == "ok":
@@ -108,7 +113,8 @@ async def readiness(
                 )
             checks["workers"] = {"online": online_count, "details": worker_items}
         except Exception as exc:
-            checks["workers"] = {"online": 0, "error": str(exc)}
+            logger.warning("Worker heartbeat query failed: %s", exc)
+            checks["workers"] = {"online": 0, "error": "Worker status query failed."}
 
     if not healthy:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
@@ -154,7 +160,7 @@ async def system_metrics(
             "rss_mb": round(proc.memory_info().rss / (1024 * 1024), 2),
         },
         "storage": {
-            "path": str(settings.storage_root),
+            "path": "./storage",
             "total_gb": round(disk.total / (1024 ** 3), 2),
             "used_gb": round(disk.used / (1024 ** 3), 2),
             "free_gb": round(disk.free / (1024 ** 3), 2),

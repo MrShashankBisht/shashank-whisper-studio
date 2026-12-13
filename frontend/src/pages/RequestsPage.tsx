@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   AudioWaveform,
   Plus,
+  RotateCcw,
   Scissors,
   Search,
   StopCircle,
@@ -140,6 +141,17 @@ export const RequestsPage: React.FC = () => {
       await refreshAll();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not cancel job.');
+    }
+  };
+
+  const handleRetry = async (jobId: string) => {
+    setErrorMsg(null);
+    if (isSampleMode || !isAuthenticated) return;
+    try {
+      await apiClient.retryTranscription(jobId);
+      await refreshAll();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not retry job.');
     }
   };
 
@@ -319,6 +331,16 @@ export const RequestsPage: React.FC = () => {
                               title="Cancel job"
                             >
                               <StopCircle className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {(effectiveStatus === 'failed' || effectiveStatus === 'cancelled') && (
+                            <button
+                              type="button"
+                              onClick={() => void handleRetry(job.id)}
+                              className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-1.5 text-amber-300 hover:bg-amber-500/20"
+                              title="Retry job"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
                             </button>
                           )}
                         </div>

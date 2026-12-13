@@ -94,9 +94,7 @@ def resolve_safe_storage_path(candidate: Path | str, root_dir: Path) -> Path:
         else (root_resolved / candidate_path).resolve()
     )
     if not resolved.is_relative_to(root_resolved):
-        raise PathTraversalError(
-            f"Resolved path '{resolved}' escapes allowed storage root '{root_resolved}'."
-        )
+        raise PathTraversalError("Resolved path escapes allowed storage root.")
     return resolved
 
 
@@ -189,7 +187,7 @@ class FileRegistry:
         )
 
         if target_path.exists():
-            raise FileRegistryError(f"Target file already exists: {target_path}")
+            raise FileRegistryError("Target file already exists in storage.")
 
         sha256 = hashlib.sha256()
         total_bytes = 0
