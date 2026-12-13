@@ -1,0 +1,185 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-whisper_studio}
+      POSTGRES_USER: ${POSTGRES_USER:-whisper_studio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - whisper_net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-whisper_studio} -d ${POSTGRES_DB:-whisper_studio}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    volumes:
+      - redis_data:/data
+    networks:
+      - whisper_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backend:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    image: ${COMPOSE_PROJECT_NAME:-whisper-prod}-backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - ../../.env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      STORAGE_ROOT: /app/storage
+      STORAGE_ORIGINALS_DIR: /app/storage/originals
+      STORAGE_EXTRACTED_AUDIO_DIR: /app/storage/extracted_audio
+      STORAGE_TRANSCRIPTS_DIR: /app/storage/transcripts
+      STORAGE_EXPORTS_DIR: /app/storage/exports
+      STORAGE_TEMPORARY_DIR: /app/storage/temporary
+      STORAGE_LOGS_DIR: /app/storage/logs
+      MLX_MODEL_CACHE_DIR: /app/storage/temporary/hf_cache
+    ports:
+      - "127.0.0.1:${HOST_API_PORT:-8203}:8000"
+    volumes:
+      - storage_data:/app/storage
+    networks:
+      - whisper_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/v1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/worker.Dockerfile
+    image: ${COMPOSE_PROJECT_NAME:-whisper-prod}-worker:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - ../../.env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      STORAGE_ROOT: /app/storage
+      STORAGE_ORIGINALS_DIR: /app/storage/originals
+      STORAGE_EXTRACTED_AUDIO_DIR: /app/storage/extracted_audio
+      STORAGE_TRANSCRIPTS_DIR: /app/storage/transcripts
+      STORAGE_EXPORTS_DIR: /app/storage/exports
+      STORAGE_TEMPORARY_DIR: /app/storage/temporary
+      STORAGE_LOGS_DIR: /app/storage/logs
+      MLX_MODEL_CACHE_DIR: /app/storage/temporary/hf_cache
+      HF_HOME: /app/storage/temporary/hf_cache
+      WHISPER_ENGINE: ${WHISPER_ENGINE:-faster-whisper}
+    volumes:
+      - storage_data:/app/storage
+      - hf_cache:/app/storage/temporary/hf_cache
+    networks:
+      - whisper_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "celery -A backend.app.workers.celery_app:celery_app inspect ping --timeout 5",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/frontend.Dockerfile
+      args:
+        VITE_BASE_PATH: ${VITE_BASE_PATH:-/whisper/}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/whisper/api/v1}
+    image: ${COMPOSE_PROJECT_NAME:-whisper-prod}-frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HOST_FRONTEND_PORT:-8103}:8080"
+    networks:
+      - whisper_net
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  whisper_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  hf_cache:
+  storage_data:

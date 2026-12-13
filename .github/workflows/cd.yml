@@ -1,0 +1,97 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [development, staging, main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target deployment environment
+        required: true
+        type: choice
+        options:
+          - development
+          - staging
+          - production
+
+concurrency:
+  group: cd-${{ github.event.inputs.environment || github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Resolve Target Environment
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       (github.event.workflow_run.head_branch == 'development' ||
+        github.event.workflow_run.head_branch == 'staging' ||
+        github.event.workflow_run.head_branch == 'main'))
+    outputs:
+      deploy_env: ${{ steps.map.outputs.deploy_env }}
+      github_env: ${{ steps.map.outputs.github_env }}
+      target_sha: ${{ steps.map.outputs.target_sha }}
+    steps:
+      - name: Map branch to environment
+        id: map
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            case "${{ github.event.inputs.environment }}" in
+              development)
+                echo "deploy_env=dev" >> "$GITHUB_OUTPUT"
+                echo "github_env=development" >> "$GITHUB_OUTPUT"
+                ;;
+              staging)
+                echo "deploy_env=staging" >> "$GITHUB_OUTPUT"
+                echo "github_env=staging" >> "$GITHUB_OUTPUT"
+                ;;
+              production)
+                echo "deploy_env=prod" >> "$GITHUB_OUTPUT"
+                echo "github_env=production" >> "$GITHUB_OUTPUT"
+                ;;
+            esac
+            echo "target_sha=" >> "$GITHUB_OUTPUT"
+          else
+            BRANCH="${{ github.event.workflow_run.head_branch }}"
+            SHA="${{ github.event.workflow_run.head_sha }}"
+            case "${BRANCH}" in
+              development)
+                echo "deploy_env=dev" >> "$GITHUB_OUTPUT"
+                echo "github_env=development" >> "$GITHUB_OUTPUT"
+                ;;
+              staging)
+                echo "deploy_env=staging" >> "$GITHUB_OUTPUT"
+                echo "github_env=staging" >> "$GITHUB_OUTPUT"
+                ;;
+              main)
+                echo "deploy_env=prod" >> "$GITHUB_OUTPUT"
+                echo "github_env=production" >> "$GITHUB_OUTPUT"
+                ;;
+            esac
+            echo "target_sha=${SHA}" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    name: Deploy to ${{ needs.prepare.outputs.github_env }}
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment: ${{ needs.prepare.outputs.github_env }}
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          command_timeout: 20m
+          script: |
+            set -euo pipefail
+            ENV_ARG="${{ needs.prepare.outputs.deploy_env }}"
+            SHA_ARG="${{ needs.prepare.outputs.target_sha }}"
+            DEPLOY_BASE_DIR="${HOME}/deployments/whisper-studio"
+            bash "${DEPLOY_BASE_DIR}/${ENV_ARG}/scripts/deploy.sh" "${ENV_ARG}" "${SHA_ARG}"
