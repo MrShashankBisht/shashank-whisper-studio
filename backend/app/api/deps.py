@@ -65,11 +65,17 @@ async def get_current_auth(
             )
         key_obj, user_obj = row
         now = datetime.now(timezone.utc)
-        if key_obj.expires_at is not None and key_obj.expires_at <= now:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="API key has expired.",
+        if key_obj.expires_at is not None:
+            expires_at = (
+                key_obj.expires_at
+                if key_obj.expires_at.tzinfo is not None
+                else key_obj.expires_at.replace(tzinfo=timezone.utc)
             )
+            if expires_at <= now:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="API key has expired.",
+                )
         if not user_obj.is_active:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

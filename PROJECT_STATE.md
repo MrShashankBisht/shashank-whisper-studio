@@ -1,7 +1,7 @@
 # Whisper Studio — Project State & Phase Tracker
 
 **Last Updated:** 2026-12-13  
-**Current Phase:** Phase 4 Complete — Media Processing, Word Timestamps & Editing Exports verified (`pytest`); Phase 3 Docker Compose live readiness pending Docker daemon start
+**Current Phase:** Phase 6 Wiring & E2E API Integration Tests Verified (`18 passed, 1 skipped` in `pytest`, `npx tsc --noEmit` & `npm run build` clean); Live Docker (`postgres:5433`, `redis:6379`) + Native MLX Worker + Browser E2E Verification blocked until Docker Desktop is started on host
 
 ## Architectural Baseline Summary
 - **Platform:** MacBook Air, Apple M5, 16 GB Unified RAM, macOS 27.0 (`26A428`)
@@ -47,21 +47,21 @@
 - [x] Pass Phase 4 verification gate (`pytest` covering SHA-256, audio extraction, timestamp invariants, all 6 export formats)
 
 ### Phase 5: Web Dashboard — React + TypeScript + Vite + Tailwind (`/phase-5-frontend`)
-- [ ] Scaffold Vite + React + TypeScript + Tailwind + Lucide + Recharts dark theme in `frontend/`
-- [ ] Implement Page A: Overview Dashboard
-- [ ] Implement Page B: File Manager
-- [ ] Implement Page C: Transcription Requests
-- [ ] Implement Page D: Transcription Detail Page (audio/video sync, click-to-seek words, live highlights)
-- [ ] Implement Page E: Timeline Editor (waveform, segments, words, overlays, split/merge, non-destructive revisions, Timeline JSON export)
-- [ ] Implement Page F: System Monitoring (explicit `"Unavailable"` for unmeasurable stats)
-- [ ] Implement Page G: Settings
-- [ ] Pass Phase 5 verification gate (`npm run build` and `npx tsc --noEmit` with 0 errors)
+- [x] Scaffold Vite + React + TypeScript + Tailwind + Lucide + Recharts dark theme in `frontend/`
+- [x] Implement Page A: Overview Dashboard
+- [x] Implement Page B: File Manager
+- [x] Implement Page C: Transcription Requests
+- [x] Implement Page D: Transcription Detail Page (audio/video sync, click-to-seek words, live highlights)
+- [x] Implement Page E: Timeline Editor (waveform, segments, words, overlays, split/merge, non-destructive revisions, Timeline JSON export)
+- [x] Implement Page F: System Monitoring (explicit `"Unavailable"` for unmeasurable stats)
+- [x] Implement Page G: Settings
+- [x] Pass Phase 5 verification gate (`npm run build` and `npx tsc --noEmit` with 0 errors)
 
 ### Phase 6: End-to-End Integration (`/phase-6-integration`)
-- [ ] Wire React API client to FastAPI `/api/v1` with JWT + API key management
-- [ ] Wire SSE/WebSocket live progress streaming (`queued -> processing -> aligning -> completed`)
-- [ ] Verify E2E flow across MP3/WAV/M4A/MP4 upload, SHA-256 registry, transcription, click-to-seek, non-destructive edits, and exports
-- [ ] Pass Phase 6 verification gate (all 15 Final Success Criteria verified locally)
+- [x] Wire React API client to FastAPI `/api/v1` with automatic JWT refresh, `X-API-Key` support, and File-to-Job handoff
+- [x] Wire SSE live progress streaming on Requests & Detail views (`queued -> processing -> aligning -> completed`) and real media playback sync in Timeline Editor
+- [x] Verify automated E2E API integration flow across MP3/WAV/M4A/MP4 upload, SHA-256 registry/verify, transcription persistence, SSE snapshot, non-destructive edits/overlays, and SRT/VTT/Timeline JSON exports (`backend/tests/test_phase6_e2e_integration.py`)
+- [ ] Run live Docker Compose (`5433`/`6379`) + Alembic migrations + native FastAPI/Celery MLX worker + browser E2E gate across all 15 Final Success Criteria (blocked: Docker Desktop daemon stopped on host)
 
 ### Phase 7: Production Hardening & Load Testing (`/phase-7-hardening`)
 - [ ] Run full backend `pytest` suite and frontend unit/component tests
