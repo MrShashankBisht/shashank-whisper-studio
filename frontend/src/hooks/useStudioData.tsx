@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   apiClient,
   ApiError,
@@ -62,10 +63,41 @@ interface StudioContextValue {
 
 const StudioContext = createContext<StudioContextValue | null>(null);
 
+function parseRouteState(pathname: string): { page: AppPageId; jobIdFromUrl: string | null } {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean === '/' || clean === '') return { page: 'overview', jobIdFromUrl: null };
+  if (clean === '/files') return { page: 'files', jobIdFromUrl: null };
+  if (clean === '/requests') return { page: 'requests', jobIdFromUrl: null };
+  if (clean === '/monitoring') return { page: 'monitoring', jobIdFromUrl: null };
+  if (clean === '/settings') return { page: 'settings', jobIdFromUrl: null };
+  if (clean === '/jobs') return { page: 'detail', jobIdFromUrl: null };
+  if (clean.startsWith('/jobs/')) {
+    return { page: 'detail', jobIdFromUrl: decodeURIComponent(clean.slice('/jobs/'.length)) || null };
+  }
+  if (clean === '/timeline') return { page: 'timeline', jobIdFromUrl: null };
+  if (clean.startsWith('/timeline/')) {
+    return { page: 'timeline', jobIdFromUrl: decodeURIComponent(clean.slice('/timeline/'.length)) || null };
+  }
+  return { page: 'overview', jobIdFromUrl: null };
+}
+
 export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [activePage, setActivePage] = useState<AppPageId>('overview');
-  const [selectedJobId, setSelectedJobId] = useState<string | null>(SAMPLE_JOBS[0].id);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { page: activePage, jobIdFromUrl } = useMemo(
+    () => parseRouteState(location.pathname),
+    [location.pathname],
+  );
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(
+    jobIdFromUrl || SAMPLE_JOBS[0].id,
+  );
   const [pendingJobFileId, setPendingJobFileId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (jobIdFromUrl) {
+      setSelectedJobId(jobIdFromUrl);
+    }
+  }, [jobIdFromUrl]);
 
   const [user, setUser] = useState<UserResponse | null>(null);
   const [isSampleMode, setIsSampleMode] = useState<boolean>(true);
@@ -216,22 +248,62 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setSelectedJobId(SAMPLE_JOBS[0].id);
   }, []);
 
-  const openJobDetail = useCallback((jobId: string) => {
-    setSelectedJobId(jobId);
-    setActivePage('detail');
-  }, []);
+  const setActivePage = useCallback(
+    (page: AppPageId) => {
+      switch (page) {
+        case 'overview':
+          navigate('/');
+          break;
+        case 'files':
+          navigate('/files');
+          break;
+        case 'requests':
+          navigate('/requests');
+          break;
+        case 'detail':
+          navigate(selectedJobId ? `/jobs/${encodeURIComponent(selectedJobId)}` : '/jobs');
+          break;
+        case 'timeline':
+          navigate(selectedJobId ? `/timeline/${encodeURIComponent(selectedJobId)}` : '/timeline');
+          break;
+        case 'monitoring':
+          navigate('/monitoring');
+          break;
+        case 'settings':
+          navigate('/settings');
+          break;
+        default:
+          navigate('/');
+      }
+    },
+    [navigate, selectedJobId],
+  );
 
-  const openTimelineEditor = useCallback((jobId: string) => {
-    setSelectedJobId(jobId);
-    setActivePage('timeline');
-  }, []);
+  const openJobDetail = useCallback(
+    (jobId: string) => {
+      setSelectedJobId(jobId);
+      navigate(`/jobs/${encodeURIComponent(jobId)}`);
+    },
+    [navigate],
+  );
+
+  const openTimelineEditor = useCallback(
+    (jobId: string) => {
+      setSelectedJobId(jobId);
+      navigate(`/timeline/${encodeURIComponent(jobId)}`);
+    },
+    [navigate],
+  );
 
   const clearPendingJobFileId = useCallback(() => setPendingJobFileId(null), []);
 
-  const openCreateJobForFile = useCallback((fileId: string) => {
-    setPendingJobFileId(fileId);
-    setActivePage('requests');
-  }, []);
+  const openCreateJobForFile = useCallback(
+    (fileId: string) => {
+      setPendingJobFileId(fileId);
+      navigate('/requests');
+    },
+    [navigate],
+  );
 
   return (
     <StudioContext.Provider

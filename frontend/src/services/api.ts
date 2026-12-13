@@ -21,13 +21,19 @@ import type {
   UserResponse,
 } from '../types/api';
 
-const STORAGE_ACCESS_KEY = 'ws_access_token';
-const STORAGE_REFRESH_KEY = 'ws_refresh_token';
-const STORAGE_API_KEY = 'ws_api_key';
-const STORAGE_SETTINGS_KEY = 'ws_studio_settings';
+const RAW_BASE_PATH = import.meta.env.VITE_BASE_PATH || '/';
+const SCOPE_SUFFIX =
+  RAW_BASE_PATH === '/' ? '' : `_${RAW_BASE_PATH.replace(/^\/+|\/+$/g, '').replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+
+const STORAGE_ACCESS_KEY = `ws_access_token${SCOPE_SUFFIX}`;
+const STORAGE_REFRESH_KEY = `ws_refresh_token${SCOPE_SUFFIX}`;
+const STORAGE_API_KEY = `ws_api_key${SCOPE_SUFFIX}`;
+const STORAGE_SETTINGS_KEY = `ws_studio_settings${SCOPE_SUFFIX}`;
+
+const DEFAULT_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
 
 export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
-  apiBaseUrl: '/api/v1',
+  apiBaseUrl: DEFAULT_API_BASE_URL,
   defaultModel: 'mlx-community/whisper-large-v3-turbo',
   defaultLanguage: 'auto',
   wordTimestampsEnabled: true,
@@ -69,7 +75,7 @@ export class ApiError extends Error {
 
 function getBaseUrl(): string {
   const s = loadStudioSettings();
-  return (s.apiBaseUrl || '/api/v1').replace(/\/+$/, '');
+  return (s.apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/+$/, '');
 }
 
 export function getStoredTokens(): {

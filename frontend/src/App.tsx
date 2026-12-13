@@ -1,6 +1,7 @@
 import React from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthModal } from './components/AuthModal';
-import { StudioProvider, useStudioData } from './hooks/useStudioData';
+import { StudioProvider } from './hooks/useStudioData';
 import { StudioLayout } from './layouts/StudioLayout';
 import { FileManagerPage } from './pages/FileManagerPage';
 import { MonitoringPage } from './pages/MonitoringPage';
@@ -10,34 +11,22 @@ import { SettingsPage } from './pages/SettingsPage';
 import { TimelineEditorPage } from './pages/TimelineEditorPage';
 import { TranscriptionDetailPage } from './pages/TranscriptionDetailPage';
 
-const ActivePageRouter: React.FC = () => {
-  const { activePage } = useStudioData();
-
-  switch (activePage) {
-    case 'overview':
-      return <OverviewPage />;
-    case 'files':
-      return <FileManagerPage />;
-    case 'requests':
-      return <RequestsPage />;
-    case 'detail':
-      return <TranscriptionDetailPage />;
-    case 'timeline':
-      return <TimelineEditorPage />;
-    case 'monitoring':
-      return <MonitoringPage />;
-    case 'settings':
-      return <SettingsPage />;
-    default:
-      return <OverviewPage />;
-  }
-};
-
 export const App: React.FC = () => {
   return (
     <StudioProvider>
       <StudioLayout>
-        <ActivePageRouter />
+        <Routes>
+          <Route path="/" element={<OverviewPage />} />
+          <Route path="/files" element={<FileManagerPage />} />
+          <Route path="/requests" element={<RequestsPage />} />
+          <Route path="/jobs" element={<TranscriptionDetailPage />} />
+          <Route path="/jobs/:jobId" element={<TranscriptionDetailPage />} />
+          <Route path="/timeline" element={<TimelineEditorPage />} />
+          <Route path="/timeline/:jobId" element={<TimelineEditorPage />} />
+          <Route path="/monitoring" element={<MonitoringPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </StudioLayout>
       <AuthModal />
     </StudioProvider>
