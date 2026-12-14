@@ -103,6 +103,66 @@ def decode_jwt_token(
     return payload
 
 
+def derive_weshot_hmac_key(secret: str) -> bytes:
+    """Derive the HS256 signing key matching WESHOT JwtTokenProvider.kt."""
+    raw = secret.encode("utf-8")
+    if len(raw) >= 32:
+        return raw
+    return hashlib.sha256(raw).digest()
+
+
+def is_weshot_jwt_configured(settings: Optional[Settings] = None) -> bool:
+    """Return True when both WESHOT JWT secret and issuer are configured."""
+    cfg = settings or get_settings()
+    return bool(cfg.weshot_jwt_secret and cfg.weshot_jwt_issuer.strip())
+
+
+def extract_unverified_jwt_issuer(token: str) -> Optional[str]:
+    """Return the unverified 'iss' claim if present on a structurally valid JWT."""
+    try:
+        unverified = jwt.decode(
+            token,
+            options={
+                "verify_signature": False,
+                "verify_exp": False,
+                "verify_nbf": False,
+                "verify_iat": False,
+                "verify_aud": False,
+                "verify_iss": False,
+            },
+        )
+    except jwt.InvalidTokenError:
+        return None
+    if not isinstance(unverified, dict):
+        return None
+    iss = unverified.get("iss")
+    if iss is None:
+        return None
+    return str(iss).strip()
+
+
+def decode_weshot_jwt_token(
+    token: str,
+    *,
+    settings: Optional[Settings] = None,
+) -> Dict[str, Any]:
+    """Decode and verify a WESHOT-issued HS256 JWT token."""
+    cfg = settings or get_settings()
+    if not is_weshot_jwt_configured(cfg):
+        raise jwt.InvalidTokenError("WESHOT JWT verification is not configured.")
+
+    key_bytes = derive_weshot_hmac_key(cfg.weshot_jwt_secret)
+    payload = jwt.decode(
+        token,
+        key_bytes,
+        algorithms=["HS256"],
+        issuer=cfg.weshot_jwt_issuer.strip(),
+        options={"require": ["exp", "iat", "sub", "iss"]},
+    )
+    uuid.UUID(str(payload["sub"]))
+    return payload
+
+
 def generate_api_key(settings: Optional[Settings] = None) -> Tuple[str, str, str]:
     """Generate a raw API key, its display prefix, and its HMAC-SHA256 hash.
 

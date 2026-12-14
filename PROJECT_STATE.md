@@ -1,7 +1,7 @@
 # Whisper Studio — Project State & Phase Tracker
 
-**Last Updated:** 2026-12-13  
-**Current Phase:** Phase 7 Production Hardening & Load Testing Complete (`23 passed` in `RUN_MLX_SMOKE=1 pytest`, `11 passed` in frontend Vitest, `tsc --noEmit` & `vite build` clean); Live Docker (`postgres:5433`, `redis:6379`) + Celery-over-Redis E2E remains gated on starting Docker Desktop on host
+**Last Updated:** 2026-12-14  
+**Current Phase:** WESHOT Shared HS256 JWT Authentication & JIT User Provisioning Implemented (`WESHOT_JWT_SECRET` / `WESHOT_JWT_ISSUER` wired across `dev`, `staging`, `prod`)
 
 ## Architectural Baseline Summary
 - **Project / Folder Name:** `shashank-whisper-studio` (UI brand `Whisper Studio`; PostgreSQL DB/user `whisper_studio` preserved)
@@ -76,3 +76,10 @@
 - [ ] Finalize `README.md` and `docs/` (architecture diagram, OpenAPI guide, native-vs-Docker breakdown, restore docs, roadmap)
 - [ ] Run `./scripts/stop.sh && ./scripts/start.sh && ./scripts/health.sh` and confirm all checks pass
 - [ ] Mark Phase 8 complete
+
+### WESHOT Companion Auth Integration
+- [x] Add `WESHOT_JWT_SECRET` & `WESHOT_JWT_ISSUER` settings in `backend/app/core/config.py` and `.env.example`
+- [x] Implement WESHOT HS256 key derivation (`>= 32` raw UTF-8 bytes, else SHA-256) and issuer-enforced verification (`decode_weshot_jwt_token`) in `backend/app/core/security.py`
+- [x] Update `get_current_auth` in `backend/app/api/deps.py` to authenticate WESHOT JWTs and JIT-provision local `users` rows (`id = UUID(sub)`) with per-user isolation while preserving local JWT & `X-API-Key` auth
+- [x] Wire `WESHOT_JWT_SECRET` and `WESHOT_JWT_ISSUER` across live `dev`, `staging`, and `prod` `.env` deployments
+- [x] Add integration and rejection tests in `backend/tests/test_weshot_jwt_auth.py`

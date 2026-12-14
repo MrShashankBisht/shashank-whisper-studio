@@ -137,6 +137,8 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60
     jwt_refresh_token_expire_days: int = 7
+    weshot_jwt_secret: str = ""
+    weshot_jwt_issuer: str = ""
     api_key_hash_secret: str = "change_me_api_key_hmac_secret"
     api_key_prefix: str = "ws_live_"
     rate_limit_requests_per_minute: int = 120
