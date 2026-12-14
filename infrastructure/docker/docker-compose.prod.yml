@@ -69,6 +69,7 @@ services:
       MLX_MODEL_CACHE_DIR: /app/storage/temporary/hf_cache
     ports:
       - "127.0.0.1:${HOST_API_PORT:-8203}:8000"
+      - "${DOCKER_GATEWAY_IP:-172.17.0.1}:${HOST_API_PORT:-8203}:8000"
     volumes:
       - storage_data:/app/storage
     networks:

@@ -83,3 +83,4 @@
 - [x] Update `get_current_auth` in `backend/app/api/deps.py` to authenticate WESHOT JWTs and JIT-provision local `users` rows (`id = UUID(sub)`) with per-user isolation while preserving local JWT & `X-API-Key` auth
 - [x] Wire `WESHOT_JWT_SECRET` and `WESHOT_JWT_ISSUER` across live `dev`, `staging`, and `prod` `.env` deployments
 - [x] Add integration and rejection tests in `backend/tests/test_weshot_jwt_auth.py`
+- [x] Expose Whisper Studio backend in `infrastructure/docker/docker-compose.prod.yml` on both `127.0.0.1` and `${DOCKER_GATEWAY_IP:-172.17.0.1}` (auto-detected in `scripts/deploy.sh`) so sibling Docker services (`weshot-server`) can reach `http://host.docker.internal:<port>/api/v1` without exposing API ports publicly

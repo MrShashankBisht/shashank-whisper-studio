@@ -74,6 +74,11 @@ export HOST_FRONTEND_PORT="${HOST_FRONTEND_PORT}"
 export HOST_API_PORT="${HOST_API_PORT}"
 export VITE_BASE_PATH="${VITE_BASE_PATH}"
 export VITE_API_BASE_URL="${VITE_API_BASE_URL}"
+if [[ -z "${DOCKER_GATEWAY_IP:-}" ]]; then
+  DOCKER_GATEWAY_IP="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}' 2>/dev/null || true)"
+  DOCKER_GATEWAY_IP="${DOCKER_GATEWAY_IP:-172.17.0.1}"
+fi
+export DOCKER_GATEWAY_IP
 export DOCKER_BUILDKIT=1
 export COMPOSE_DOCKER_CLI_BUILD=1
 
