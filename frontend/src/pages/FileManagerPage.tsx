@@ -24,10 +24,8 @@ export const FileManagerPage: React.FC = () => {
     projects,
     activeProjectId,
     isSampleMode,
-    isAuthenticated,
     refreshAll,
     openCreateJobForFile,
-    setAuthModalOpen,
   } = useStudioData();
 
   const [search, setSearch] = useState('');
@@ -80,9 +78,8 @@ export const FileManagerPage: React.FC = () => {
   const handleUpload = async (selectedFile: File) => {
     setActionError(null);
     setUploadBanner(null);
-    if (isSampleMode || !isAuthenticated) {
-      setAuthModalOpen(true);
-      setActionError('Connect and authenticate with the FastAPI backend to upload files.');
+    if (isSampleMode) {
+      setActionError('Switch out of Sample Mode (or start the FastAPI backend) to upload files.');
       return;
     }
     setUploading(true);
@@ -103,7 +100,7 @@ export const FileManagerPage: React.FC = () => {
 
   const handleVerifyIntegrity = async (file: MediaFileResponse) => {
     setActionError(null);
-    if (isSampleMode || !isAuthenticated) {
+    if (isSampleMode) {
       setIntegrityResults((prev) => ({
         ...prev,
         [file.id]: {
@@ -135,9 +132,8 @@ export const FileManagerPage: React.FC = () => {
 
   const handleExtractAudio = async (file: MediaFileResponse) => {
     setActionError(null);
-    if (isSampleMode || !isAuthenticated) {
-      setAuthModalOpen(true);
-      setActionError('Connect to the backend API to run FFmpeg 16 kHz mono WAV extraction.');
+    if (isSampleMode) {
+      setActionError('Switch out of Sample Mode to run FFmpeg 16 kHz mono WAV extraction.');
       return;
     }
     setExtractingId(file.id);
@@ -153,7 +149,7 @@ export const FileManagerPage: React.FC = () => {
 
   const handleDownload = async (file: MediaFileResponse) => {
     setActionError(null);
-    if (isSampleMode || !isAuthenticated) {
+    if (isSampleMode) {
       setActionError('Original binary download requires an active backend connection.');
       return;
     }
@@ -173,8 +169,7 @@ export const FileManagerPage: React.FC = () => {
 
   const handleDelete = async (file: MediaFileResponse) => {
     setActionError(null);
-    if (isSampleMode || !isAuthenticated) {
-      setAuthModalOpen(true);
+    if (isSampleMode) {
       return;
     }
     try {

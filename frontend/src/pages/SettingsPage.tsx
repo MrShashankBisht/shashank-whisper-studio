@@ -1,17 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Check,
-  Copy,
-  KeyRound,
-  Plus,
-  Save,
-  Shield,
-  Trash2,
-} from 'lucide-react';
+import { Save, User } from 'lucide-react';
 import { useStudioData } from '../hooks/useStudioData';
-import { apiClient, DEFAULT_STUDIO_SETTINGS } from '../services/api';
-import type { ApiKeyCreatedResponse, ApiKeyResponse, LanguageMode, StudioSettings } from '../types/api';
-import { formatTimestamp } from '../utils/format';
+import { DEFAULT_STUDIO_SETTINGS } from '../services/api';
+import type { LanguageMode, SimpleUserInfo, StudioSettings } from '../types/api';
 
 const ALLOWED_MODELS = [
   'mlx-community/whisper-large-v3-turbo',
@@ -21,28 +12,20 @@ const ALLOWED_MODELS = [
 ];
 
 export const SettingsPage: React.FC = () => {
-  const { settings, updateSettings, isSampleMode, isAuthenticated, setAuthModalOpen } = useStudioData();
+  const { settings, updateSettings, simpleUser, updateSimpleUser } = useStudioData();
   const [draft, setDraft] = useState<StudioSettings>(settings);
   const [savedBanner, setSavedBanner] = useState(false);
 
-  const [apiKeys, setApiKeys] = useState<ApiKeyResponse[]>([]);
-  const [newKeyName, setNewKeyName] = useState('');
-  const [newKeyExpiry, setNewKeyExpiry] = useState<number>(90);
-  const [createdSecret, setCreatedSecret] = useState<ApiKeyCreatedResponse | null>(null);
-  const [copiedSecret, setCopiedSecret] = useState(false);
-  const [keyError, setKeyError] = useState<string | null>(null);
+  const [userDraft, setUserDraft] = useState<SimpleUserInfo>(simpleUser);
+  const [userSavedBanner, setUserSavedBanner] = useState(false);
 
   useEffect(() => {
     setDraft(settings);
   }, [settings]);
 
   useEffect(() => {
-    if (isSampleMode || !isAuthenticated) {
-      setApiKeys([]);
-      return;
-    }
-    void apiClient.listApiKeys().then(setApiKeys).catch(() => setApiKeys([]));
-  }, [isSampleMode, isAuthenticated]);
+    setUserDraft(simpleUser);
+  }, [simpleUser]);
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,48 +34,11 @@ export const SettingsPage: React.FC = () => {
     window.setTimeout(() => setSavedBanner(false), 2500);
   };
 
-  const handleCreateKey = async (e: React.FormEvent) => {
+  const handleSaveUserInfo = async (e: React.FormEvent) => {
     e.preventDefault();
-    setKeyError(null);
-    if (isSampleMode || !isAuthenticated) {
-      setAuthModalOpen(true);
-      setKeyError('Sign in to the backend API to issue HMAC-hashed API keys.');
-      return;
-    }
-    if (!newKeyName.trim()) return;
-    try {
-      const created = await apiClient.createApiKey({
-        name: newKeyName.trim(),
-        scopes: ['read', 'write'],
-        expires_in_days: newKeyExpiry > 0 ? newKeyExpiry : undefined,
-      });
-      setCreatedSecret(created);
-      setNewKeyName('');
-      const refreshed = await apiClient.listApiKeys();
-      setApiKeys(refreshed);
-    } catch (err) {
-      setKeyError(err instanceof Error ? err.message : 'Failed to create API key.');
-    }
-  };
-
-  const handleRevokeKey = async (keyId: string) => {
-    if (isSampleMode || !isAuthenticated) return;
-    try {
-      await apiClient.revokeApiKey(keyId);
-      setApiKeys((prev) => prev.filter((k) => k.id !== keyId));
-    } catch (err) {
-      setKeyError(err instanceof Error ? err.message : 'Failed to revoke key.');
-    }
-  };
-
-  const copySecret = async (val: string) => {
-    try {
-      await navigator.clipboard.writeText(val);
-      setCopiedSecret(true);
-      window.setTimeout(() => setCopiedSecret(false), 1500);
-    } catch {
-      // ignore
-    }
+    await updateSimpleUser(userDraft);
+    setUserSavedBanner(true);
+    window.setTimeout(() => setUserSavedBanner(false), 2500);
   };
 
   return (
@@ -294,122 +240,61 @@ export const SettingsPage: React.FC = () => {
         </div>
       </form>
 
-      {/* API Key Management */}
-      <div className="studio-panel p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-sky-400" />
-            <div>
-              <h2 className="text-sm font-semibold text-slate-100">API Key Management (`ws_live_...`)</h2>
-              <p className="text-xs text-slate-400">
-                Issue HMAC-hashed API keys for CLI scripts, mobile clients, or automation integrations.
-              </p>
-            </div>
+      {/* Simple User Info (Auth-Free) */}
+      <form onSubmit={(e) => void handleSaveUserInfo(e)} className="studio-panel p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <User className="h-4 w-4 text-sky-400" />
+          <div>
+            <h2 className="text-sm font-semibold text-slate-100">Simple User Info (Optional)</h2>
+            <p className="text-xs text-slate-400">
+              Sent as X-User-Id, X-User-Name, and X-User-Email headers. Leave blank to use the default local user.
+            </p>
           </div>
-          {!isAuthenticated && (
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
-              className="studio-btn-secondary text-xs"
-            >
-              <Shield className="h-3.5 w-3.5 text-sky-400" />
-              Sign In to Manage Keys
-            </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">User ID</label>
+            <input
+              type="text"
+              value={userDraft.userId ?? ''}
+              onChange={(e) => setUserDraft({ ...userDraft, userId: e.target.value })}
+              placeholder="Optional UUID or string"
+              className="studio-input w-full font-mono text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Username</label>
+            <input
+              type="text"
+              value={userDraft.username ?? ''}
+              onChange={(e) => setUserDraft({ ...userDraft, username: e.target.value })}
+              placeholder="default"
+              className="studio-input w-full text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Email</label>
+            <input
+              type="email"
+              value={userDraft.email ?? ''}
+              onChange={(e) => setUserDraft({ ...userDraft, email: e.target.value })}
+              placeholder="local@whisper.studio"
+              className="studio-input w-full text-xs"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-3">
+          {userSavedBanner && (
+            <span className="text-xs font-medium text-emerald-400">User info updated</span>
           )}
-        </div>
-
-        {keyError && (
-          <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-            {keyError}
-          </div>
-        )}
-
-        {createdSecret && (
-          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-2">
-            <div className="text-xs font-semibold text-emerald-300">
-              API Key Created — Copy Now (shown only once):
-            </div>
-            <div className="flex items-center justify-between gap-2 rounded-lg bg-[#090B10] border border-[#232A3B] px-3 py-2">
-              <code className="font-mono text-xs text-slate-100 break-all">{createdSecret.raw_key}</code>
-              <button
-                type="button"
-                onClick={() => void copySecret(createdSecret.raw_key)}
-                className="studio-btn-secondary py-1 px-2 text-xs shrink-0"
-              >
-                {copiedSecret ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                {copiedSecret ? 'Copied' : 'Copy'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        <form onSubmit={handleCreateKey} className="flex flex-wrap gap-3">
-          <input
-            type="text"
-            value={newKeyName}
-            onChange={(e) => setNewKeyName(e.target.value)}
-            placeholder="Key label (e.g., macos-cli-automation)"
-            className="studio-input flex-1 min-w-[220px] text-xs"
-          />
-          <input
-            type="number"
-            min={1}
-            max={3650}
-            value={newKeyExpiry}
-            onChange={(e) => setNewKeyExpiry(Number(e.target.value))}
-            className="studio-input w-28 font-mono text-xs"
-            title="Expires in days"
-          />
           <button type="submit" className="studio-btn-primary text-xs">
-            <Plus className="h-3.5 w-3.5" />
-            Issue API Key
+            <Save className="h-3.5 w-3.5" />
+            Save User Info
           </button>
-        </form>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[#0D1018] text-slate-400 uppercase tracking-wider text-[10px]">
-              <tr>
-                <th className="px-4 py-2.5">Name</th>
-                <th className="px-4 py-2.5">Prefix</th>
-                <th className="px-4 py-2.5">Scopes</th>
-                <th className="px-4 py-2.5">Created</th>
-                <th className="px-4 py-2.5">Expires</th>
-                <th className="px-4 py-2.5 text-right">Revoke</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#1E2536]">
-              {apiKeys.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
-                    {isAuthenticated ? 'No active API keys issued yet.' : 'Connect and authenticate to view API keys.'}
-                  </td>
-                </tr>
-              ) : (
-                apiKeys.map((k) => (
-                  <tr key={k.id}>
-                    <td className="px-4 py-2.5 font-medium text-slate-200">{k.name}</td>
-                    <td className="px-4 py-2.5 font-mono text-sky-300">{k.key_prefix}•••</td>
-                    <td className="px-4 py-2.5 font-mono text-slate-400">{k.scopes.join(', ')}</td>
-                    <td className="px-4 py-2.5 text-slate-400">{formatTimestamp(k.created_at)}</td>
-                    <td className="px-4 py-2.5 text-slate-400">{formatTimestamp(k.expires_at)}</td>
-                    <td className="px-4 py-2.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => void handleRevokeKey(k.id)}
-                        className="rounded p-1.5 text-red-400 hover:bg-red-500/15"
-                        title="Revoke key"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
         </div>
-      </div>
+      </form>
     </div>
   );
 };

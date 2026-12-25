@@ -148,17 +148,13 @@ def _assert_no_internal_paths(payload_text: str, settings: Settings, tmp_path: P
 
 
 def _register_and_auth_headers(client: TestClient, username: str = "sec_user") -> dict[str, str]:
-    reg = client.post(
-        "/api/v1/auth/register",
-        json={
-            "email": f"{username}@example.com",
-            "username": username,
-            "password": "StrongPassword123!",
-            "full_name": "Hardening User",
-        },
-    )
-    assert reg.status_code == 201, reg.text
-    return {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    headers = {
+        "X-User-Email": f"{username}@example.com",
+        "X-User-Name": username,
+    }
+    me = client.get("/api/v1/auth/me", headers=headers)
+    assert me.status_code == 200, me.text
+    return headers
 
 
 def test_security_audit_rate_limit_upload_limits_traversal_cors_no_path_leaks(
@@ -732,18 +728,14 @@ tr_mod.transcribe_media_task.delay = lambda job_id_str: SimpleNamespace(id=f"que
     try:
         _wait_for_http_ok(f"{base_url}/api/v1/health")
 
-        # 1. Register, upload WAV, create Job A (completed) + Job B (in-flight processing)
+        # 1. Resolve simple user, upload WAV, create Job A (completed) + Job B (in-flight processing)
         with httpx.Client(base_url=base_url, timeout=10.0) as http:
-            reg = http.post(
-                "/api/v1/auth/register",
-                json={
-                    "email": "crash@example.com",
-                    "username": "crash_tester",
-                    "password": "StrongPassword123!",
-                },
-            )
-            assert reg.status_code == 201, reg.text
-            headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+            headers = {
+                "X-User-Email": "crash@example.com",
+                "X-User-Name": "crash_tester",
+            }
+            me = http.get("/api/v1/auth/me", headers=headers)
+            assert me.status_code == 200, me.text
 
             wav_bytes = b"RIFF$\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x80>\x00\x00\x00}\x00\x00\x02\x00\x10\x00data\x00\x00\x00\x00"
             if _sample_wav_path().is_file():
@@ -904,12 +896,10 @@ tr_mod.transcribe_media_task.delay = lambda job_id_str: SimpleNamespace(id=f"que
 
         # 3. Verify 0 persisted data loss + stale recovery + retry works via restarted FastAPI
         with httpx.Client(base_url=base_url2, timeout=10.0) as http2:
-            login = http2.post(
-                "/api/v1/auth/login",
-                json={"username_or_email": "crash_tester", "password": "StrongPassword123!"},
-            )
-            assert login.status_code == 200
-            headers2 = {"Authorization": f"Bearer {login.json()['access_token']}"}
+            headers2 = {
+                "X-User-Email": "crash@example.com",
+                "X-User-Name": "crash_tester",
+            }
 
             # Integrity check on uploaded file still passes byte-for-byte
             verify = http2.post(f"/api/v1/files/{file_id}/verify", headers=headers2)

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiClient, setStoredTokens } from '../services/api';
+import { ApiError, apiClient, setSimpleUserInfo } from '../services/api';
 
 describe('apiClient', () => {
   beforeEach(() => {
@@ -11,10 +11,14 @@ describe('apiClient', () => {
     localStorage.clear();
   });
 
-  it('sends Bearer JWT header when access token is stored', async () => {
-    setStoredTokens({ accessToken: 'jwt-access-1', refreshToken: 'jwt-refresh-1' });
+  it('sends simple user headers when simple user info is stored', async () => {
+    setSimpleUserInfo({
+      userId: '11111111-1111-1111-1111-111111111111',
+      username: 'shashank',
+      email: 'shashank@example.com',
+    });
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ id: 'u1', username: 'shashank' }), {
+      new Response(JSON.stringify({ id: '11111111-1111-1111-1111-111111111111', username: 'shashank' }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       }),
@@ -24,47 +28,28 @@ describe('apiClient', () => {
     expect(me.username).toBe('shashank');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const init = fetchMock.mock.calls[0]?.[1];
-    expect((init?.headers as Record<string, string>)['Authorization']).toBe('Bearer jwt-access-1');
+    const headers = init?.headers as Record<string, string>;
+    expect(headers['X-User-Id']).toBe('11111111-1111-1111-1111-111111111111');
+    expect(headers['X-User-Name']).toBe('shashank');
+    expect(headers['X-User-Email']).toBe('shashank@example.com');
   });
 
-  it('automatically refreshes expired access token on 401 and retries request', async () => {
-    setStoredTokens({ accessToken: 'expired-jwt', refreshToken: 'valid-refresh' });
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ detail: 'Token expired' }), {
-          status: 401,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            access_token: 'fresh-jwt',
-            refresh_token: 'fresh-refresh',
-            token_type: 'bearer',
-            expires_in_sec: 3600,
-            user: { id: 'u1', email: 'a@b.com', username: 'u', role: 'user', is_active: true, created_at: '2026-12-13T00:00:00Z' },
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ id: 'u1', username: 'refreshed_user' }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      );
+  it('works without any user headers (defaults to backend local user)', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ id: '00000000-0000-0000-0000-000000000001', username: 'default' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
 
     const me = await apiClient.getMe();
-    expect(me.username).toBe('refreshed_user');
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-    const retryInit = fetchMock.mock.calls[2]?.[1];
-    expect((retryInit?.headers as Record<string, string>)['Authorization']).toBe('Bearer fresh-jwt');
+    expect(me.username).toBe('default');
+    const headers = fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(headers['Authorization']).toBeUndefined();
+    expect(headers['X-API-Key']).toBeUndefined();
   });
 
   it('includes Idempotency-Key on createTranscription and supports retryTranscription', async () => {
-    setStoredTokens({ apiKey: 'ws_live_testkey' });
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       new Response(JSON.stringify({ id: 'job-1', status: 'queued' }), {
         status: 201,
@@ -78,7 +63,6 @@ describe('apiClient', () => {
     });
     expect(job.id).toBe('job-1');
     const createHeaders = fetchMock.mock.calls[0]?.[1]?.headers as Record<string, string>;
-    expect(createHeaders['X-API-Key']).toBe('ws_live_testkey');
     expect(createHeaders['Idempotency-Key']).toBe('idem-abc-123');
 
     await apiClient.retryTranscription('job-1');

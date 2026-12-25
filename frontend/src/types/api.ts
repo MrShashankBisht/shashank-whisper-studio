@@ -37,27 +37,10 @@ export interface UserResponse {
   created_at: string;
 }
 
-export interface TokenPairResponse {
-  access_token: string;
-  refresh_token: string;
-  token_type: string;
-  expires_in_sec: number;
-  user: UserResponse;
-}
-
-export interface ApiKeyResponse {
-  id: string;
-  name: string;
-  key_prefix: string;
-  scopes: string[];
-  last_used_at: string | null;
-  expires_at: string | null;
-  revoked_at: string | null;
-  created_at: string;
-}
-
-export interface ApiKeyCreatedResponse extends ApiKeyResponse {
-  raw_key: string;
+export interface SimpleUserInfo {
+  userId?: string;
+  username?: string;
+  email?: string;
 }
 
 export interface ProjectResponse {

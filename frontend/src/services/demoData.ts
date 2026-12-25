@@ -1,5 +1,4 @@
 import type {
-  ApiKeyResponse,
   ExportRecordResponse,
   MediaFileResponse,
   ProjectResponse,
@@ -424,7 +423,6 @@ export const SAMPLE_EXPORTS: ExportRecordResponse[] = [
   },
 ];
 
-export const SAMPLE_API_KEYS: ApiKeyResponse[] = [];
 
 export const UNAVAILABLE_SYSTEM_METRICS: SystemMetricsResponse = {
   timestamp: '2026-12-12T21:28:11Z',

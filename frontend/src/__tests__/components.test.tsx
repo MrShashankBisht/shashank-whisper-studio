@@ -69,7 +69,6 @@ describe('Whisper Studio UI components', () => {
       openTimelineEditor: vi.fn(),
       pendingJobFileId: null,
       clearPendingJobFileId: vi.fn(),
-      setAuthModalOpen: vi.fn(),
     });
 
     vi.spyOn(apiClient, 'subscribeJobEvents').mockReturnValue(() => undefined);

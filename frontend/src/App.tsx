@@ -1,6 +1,5 @@
 import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { AuthModal } from './components/AuthModal';
 import { StudioProvider } from './hooks/useStudioData';
 import { StudioLayout } from './layouts/StudioLayout';
 import { FileManagerPage } from './pages/FileManagerPage';
@@ -28,7 +27,6 @@ export const App: React.FC = () => {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </StudioLayout>
-      <AuthModal />
     </StudioProvider>
   );
 };
