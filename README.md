@@ -93,6 +93,7 @@ Measured on **MacBook Air (Apple M5, 16 GB Unified RAM, macOS 27.0, Python 3.12.
 ## Documentation Index
 
 - **[System Architecture & Native-vs-Docker Guide](docs/ARCHITECTURE.md)**
+- **[Multi-Environment Deployment, Nginx & Hybrid CloudFront Routing](docs/DEPLOYMENT_AND_CICD.md)**
 - **[OpenAPI & REST/SSE API Guide](docs/API_GUIDE.md)**
 - **[Export Schema & Editing Timeline JSON Guide](docs/EXPORT_SCHEMA.md)**
 - **[Backup & Disaster Recovery Restore Runbook](docs/BACKUP_RESTORE.md)**
