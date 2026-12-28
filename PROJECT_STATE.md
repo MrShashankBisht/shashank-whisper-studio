@@ -1,7 +1,7 @@
 # Whisper Studio — Project State & Phase Tracker
 
-**Last Updated:** 2026-12-14  
-**Current Phase:** WESHOT Shared HS256 JWT Authentication & JIT User Provisioning Implemented (`WESHOT_JWT_SECRET` / `WESHOT_JWT_ISSUER` wired across `dev`, `staging`, `prod`)
+**Last Updated:** 2026-12-21  
+**Current Phase:** Auth-Free Simple User Access Implemented (JWT configuration and authentication gates removed; simple `X-User-*` headers with default local user fallback)
 
 ## Architectural Baseline Summary
 - **Project / Folder Name:** `shashank-whisper-studio` (UI brand `Whisper Studio`; PostgreSQL DB/user `whisper_studio` preserved)
@@ -77,10 +77,9 @@
 - [ ] Run `./scripts/stop.sh && ./scripts/start.sh && ./scripts/health.sh` and confirm all checks pass
 - [ ] Mark Phase 8 complete
 
-### WESHOT Companion Auth Integration
-- [x] Add `WESHOT_JWT_SECRET` & `WESHOT_JWT_ISSUER` settings in `backend/app/core/config.py` and `.env.example`
-- [x] Implement WESHOT HS256 key derivation (`>= 32` raw UTF-8 bytes, else SHA-256) and issuer-enforced verification (`decode_weshot_jwt_token`) in `backend/app/core/security.py`
-- [x] Update `get_current_auth` in `backend/app/api/deps.py` to authenticate WESHOT JWTs and JIT-provision local `users` rows (`id = UUID(sub)`) with per-user isolation while preserving local JWT & `X-API-Key` auth
-- [x] Wire `WESHOT_JWT_SECRET` and `WESHOT_JWT_ISSUER` across live `dev`, `staging`, and `prod` `.env` deployments
-- [x] Add integration and rejection tests in `backend/tests/test_weshot_jwt_auth.py`
-- [x] Expose Whisper Studio backend in `infrastructure/docker/docker-compose.prod.yml` on both `127.0.0.1` and `${DOCKER_GATEWAY_IP:-172.17.0.1}` (auto-detected in `scripts/deploy.sh`) so sibling Docker services (`weshot-server`) can reach `http://host.docker.internal:<port>/api/v1` without exposing API ports publicly
+### Auth-Free Simple User Access (Replacing JWT / API Key Auth)
+- [x] Remove all JWT configuration (`JWT_*`, `WESHOT_JWT_*`, `API_KEY_*`) from `backend/app/core/config.py`, `.env.example`, and `.env`
+- [x] Remove JWT / bcrypt / API-key auth logic from `backend/app/core/security.py`, `backend/app/api/deps.py`, `backend/app/api/v1/auth.py`, and `backend/app/schemas/auth.py`
+- [x] Update `get_current_auth` in `backend/app/api/deps.py` to resolve or JIT-provision a `User` from optional simple user info (`X-User-Id`, `X-User-Email`, `X-User-Name` headers or `user_id`/`user_email`/`user_name` query params), falling back to a default local user (`default` / `local@whisper.studio`)
+- [x] Update frontend (`api.ts`, `useStudioData.tsx`, `StudioLayout.tsx`, `SettingsPage.tsx`, `FileManagerPage.tsx`, `RequestsPage.tsx`, `App.tsx`) to remove `AuthModal`, JWT refresh, and API key management, and support optional simple user info headers
+- [x] Update backend and frontend test suites (`backend/tests/test_simple_user_access.py`, `frontend/src/__tests__/api.test.ts`)

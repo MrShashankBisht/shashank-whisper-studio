@@ -186,43 +186,14 @@ def test_phase6_end_to_end_api_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPa
 
     try:
         with TestClient(app) as client:
-            # 1. Register + Login + Refresh + API Key auth
-            reg = client.post(
-                "/api/v1/auth/register",
-                json={
-                    "email": "e2e@example.com",
-                    "username": "e2e_user",
-                    "password": "StrongPassword123!",
-                    "full_name": "E2E Tester",
-                },
-            )
-            assert reg.status_code == 201, reg.text
-            login_res = client.post(
-                "/api/v1/auth/login",
-                json={"username_or_email": "e2e@example.com", "password": "StrongPassword123!"},
-            )
-            assert login_res.status_code == 200, login_res.text
-            reg_data = login_res.json()
-            access_token = reg_data["access_token"]
-            refresh_token = reg_data["refresh_token"]
-
-            refreshed = client.post("/api/v1/auth/refresh", json={"refresh_token": refresh_token})
-            assert refreshed.status_code == 200
-            access_token = refreshed.json()["access_token"]
-            jwt_headers = {"Authorization": f"Bearer {access_token}"}
-
-            key_res = client.post(
-                "/api/v1/auth/api-keys",
-                headers=jwt_headers,
-                json={"name": "e2e-cli-key", "scopes": ["read", "write"], "expires_in_days": 30},
-            )
-            assert key_res.status_code == 201
-            raw_api_key = key_res.json()["raw_key"]
-            assert raw_api_key.startswith(settings.api_key_prefix)
-
-            me_via_key = client.get("/api/v1/auth/me", headers={"X-API-Key": raw_api_key})
-            assert me_via_key.status_code == 200
-            assert me_via_key.json()["username"] == "e2e_user"
+            # 1. Resolve simple user via X-User-* headers (no JWT / auth required)
+            jwt_headers = {
+                "X-User-Email": "e2e@example.com",
+                "X-User-Name": "e2e_user",
+            }
+            me_res = client.get("/api/v1/auth/me", headers=jwt_headers)
+            assert me_res.status_code == 200, me_res.text
+            assert me_res.json()["email"] == "e2e@example.com"
 
             # 2. Upload MP3, WAV, M4A, MP4 and verify SHA-256 registry + duplicate detection + integrity
             media_assets = _generate_test_media(settings.ffmpeg_path, media_dir)

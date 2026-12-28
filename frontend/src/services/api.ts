@@ -1,6 +1,4 @@
 import type {
-  ApiKeyCreatedResponse,
-  ApiKeyResponse,
   ExportFormat,
   ExportRecordResponse,
   FileIntegrityRecordResponse,
@@ -10,11 +8,11 @@ import type {
   PaginatedResponse,
   ProjectResponse,
   ReadinessResponse,
+  SimpleUserInfo,
   StudioSettings,
   SystemMetricsResponse,
   TextOverlayResponse,
   TimelineRevisionResponse,
-  TokenPairResponse,
   TranscriptionJobDetailResponse,
   TranscriptionJobResponse,
   TranscriptSegmentResponse,
@@ -25,9 +23,7 @@ const RAW_BASE_PATH = import.meta.env.VITE_BASE_PATH || '/';
 const SCOPE_SUFFIX =
   RAW_BASE_PATH === '/' ? '' : `_${RAW_BASE_PATH.replace(/^\/+|\/+$/g, '').replace(/[^a-zA-Z0-9_-]/g, '_')}`;
 
-const STORAGE_ACCESS_KEY = `ws_access_token${SCOPE_SUFFIX}`;
-const STORAGE_REFRESH_KEY = `ws_refresh_token${SCOPE_SUFFIX}`;
-const STORAGE_API_KEY = `ws_api_key${SCOPE_SUFFIX}`;
+const STORAGE_USER_INFO_KEY = `ws_simple_user${SCOPE_SUFFIX}`;
 const STORAGE_SETTINGS_KEY = `ws_studio_settings${SCOPE_SUFFIX}`;
 
 const DEFAULT_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
@@ -78,109 +74,36 @@ function getBaseUrl(): string {
   return (s.apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/+$/, '');
 }
 
-export function getStoredTokens(): {
-  accessToken: string | null;
-  refreshToken: string | null;
-  apiKey: string | null;
-} {
-  return {
-    accessToken: localStorage.getItem(STORAGE_ACCESS_KEY),
-    refreshToken: localStorage.getItem(STORAGE_REFRESH_KEY),
-    apiKey: localStorage.getItem(STORAGE_API_KEY),
+export function getSimpleUserInfo(): SimpleUserInfo {
+  try {
+    const raw = localStorage.getItem(STORAGE_USER_INFO_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as SimpleUserInfo;
+  } catch {
+    return {};
+  }
+}
+
+export function setSimpleUserInfo(info: SimpleUserInfo): void {
+  const cleaned: SimpleUserInfo = {
+    userId: info.userId?.trim() || undefined,
+    username: info.username?.trim() || undefined,
+    email: info.email?.trim() || undefined,
   };
-}
-
-export function setStoredTokens(tokens: {
-  accessToken?: string | null;
-  refreshToken?: string | null;
-  apiKey?: string | null;
-}): void {
-  if (tokens.accessToken !== undefined) {
-    if (tokens.accessToken) localStorage.setItem(STORAGE_ACCESS_KEY, tokens.accessToken);
-    else localStorage.removeItem(STORAGE_ACCESS_KEY);
-  }
-  if (tokens.refreshToken !== undefined) {
-    if (tokens.refreshToken) localStorage.setItem(STORAGE_REFRESH_KEY, tokens.refreshToken);
-    else localStorage.removeItem(STORAGE_REFRESH_KEY);
-  }
-  if (tokens.apiKey !== undefined) {
-    if (tokens.apiKey) localStorage.setItem(STORAGE_API_KEY, tokens.apiKey);
-    else localStorage.removeItem(STORAGE_API_KEY);
+  if (!cleaned.userId && !cleaned.username && !cleaned.email) {
+    localStorage.removeItem(STORAGE_USER_INFO_KEY);
+  } else {
+    localStorage.setItem(STORAGE_USER_INFO_KEY, JSON.stringify(cleaned));
   }
 }
 
-function buildAuthHeaders(extra?: Record<string, string>): Record<string, string> {
-  const { accessToken, apiKey } = getStoredTokens();
+function buildUserHeaders(extra?: Record<string, string>): Record<string, string> {
+  const { userId, username, email } = getSimpleUserInfo();
   const headers: Record<string, string> = { ...extra };
-  if (accessToken) {
-    headers['Authorization'] = `Bearer ${accessToken}`;
-  } else if (apiKey) {
-    headers['X-API-Key'] = apiKey;
-  }
+  if (userId) headers['X-User-Id'] = userId;
+  if (email) headers['X-User-Email'] = email;
+  if (username) headers['X-User-Name'] = username;
   return headers;
-}
-
-let refreshInFlight: Promise<boolean> | null = null;
-
-async function refreshAccessTokenIfPossible(): Promise<boolean> {
-  const { refreshToken } = getStoredTokens();
-  if (!refreshToken) return false;
-
-  if (refreshInFlight) {
-    return refreshInFlight;
-  }
-
-  refreshInFlight = (async () => {
-    try {
-      const res = await fetch(`${getBaseUrl()}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: refreshToken }),
-      });
-      if (!res.ok) {
-        setStoredTokens({ accessToken: null, refreshToken: null });
-        return false;
-      }
-      const pair = (await res.json()) as TokenPairResponse;
-      setStoredTokens({
-        accessToken: pair.access_token,
-        refreshToken: pair.refresh_token,
-      });
-      return true;
-    } catch {
-      return false;
-    } finally {
-      refreshInFlight = null;
-    }
-  })();
-
-  return refreshInFlight;
-}
-
-async function fetchWithAutoRefresh(
-  url: string,
-  init: RequestInit = {},
-  extraHeaders?: Record<string, string>,
-  skipAuthRefresh = false,
-): Promise<Response> {
-  const response = await fetch(url, {
-    ...init,
-    headers: buildAuthHeaders(extraHeaders),
-  });
-
-  if (response.status === 401 && !skipAuthRefresh) {
-    const { accessToken, refreshToken } = getStoredTokens();
-    if (accessToken && refreshToken) {
-      const refreshed = await refreshAccessTokenIfPossible();
-      if (refreshed) {
-        return fetch(url, {
-          ...init,
-          headers: buildAuthHeaders(extraHeaders),
-        });
-      }
-    }
-  }
-  return response;
 }
 
 async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -190,12 +113,10 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
       ? (init.headers as Record<string, string> | undefined)
       : { 'Content-Type': 'application/json', ...(init.headers as Record<string, string> | undefined) };
 
-  const isAuthEndpoint =
-    path.startsWith('/auth/login') ||
-    path.startsWith('/auth/register') ||
-    path.startsWith('/auth/refresh');
-
-  const response = await fetchWithAutoRefresh(url, init, extraHeaders, isAuthEndpoint);
+  const response = await fetch(url, {
+    ...init,
+    headers: buildUserHeaders(extraHeaders),
+  });
   if (!response.ok) {
     let detail = `HTTP ${response.status}`;
     try {
@@ -218,7 +139,7 @@ export const apiClient = {
   getLiveness: () => requestJson<{ status: string; service: string; environment: string; timestamp: string }>('/health'),
   getReadiness: async (): Promise<ReadinessResponse> => {
     const url = `${getBaseUrl()}/health/ready`;
-    const res = await fetch(url, { headers: buildAuthHeaders() });
+    const res = await fetch(url, { headers: buildUserHeaders() });
     if (!res.ok && res.status !== 503) {
       throw new ApiError(res.status, `Readiness probe failed (${res.status})`);
     }
@@ -226,31 +147,8 @@ export const apiClient = {
   },
   getSystemMetrics: () => requestJson<SystemMetricsResponse>('/health/system'),
 
-  // Auth & API Keys
-  login: (username_or_email: string, password: string) =>
-    requestJson<TokenPairResponse>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ username_or_email, password }),
-    }),
-  register: (payload: { email: string; username: string; password: string; full_name?: string }) =>
-    requestJson<TokenPairResponse>('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  refreshToken: (refresh_token: string) =>
-    requestJson<TokenPairResponse>('/auth/refresh', {
-      method: 'POST',
-      body: JSON.stringify({ refresh_token }),
-    }),
+  // User Profile (auth-free)
   getMe: () => requestJson<UserResponse>('/auth/me'),
-  listApiKeys: () => requestJson<ApiKeyResponse[]>('/auth/api-keys'),
-  createApiKey: (payload: { name: string; scopes: string[]; expires_in_days?: number }) =>
-    requestJson<ApiKeyCreatedResponse>('/auth/api-keys', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  revokeApiKey: (keyId: string) =>
-    requestJson<MessageResponse>(`/auth/api-keys/${keyId}`, { method: 'DELETE' }),
 
   // Projects
   listProjects: (params?: { page?: number; page_size?: number; search?: string }) => {
@@ -422,9 +320,11 @@ export const apiClient = {
     requestJson<ExportRecordResponse[]>(`/exports/by-result/${resultId}`),
   getExportDownloadUrl: (exportId: string) => `${getBaseUrl()}/exports/${exportId}/download`,
 
-  // Authenticated blob download (for audio/video player or exports when using Bearer/API Key)
+  // Blob download (for audio/video player or exports with optional simple user headers)
   fetchProtectedBlobUrl: async (absoluteOrRelativeUrl: string): Promise<string> => {
-    const response = await fetchWithAutoRefresh(absoluteOrRelativeUrl);
+    const response = await fetch(absoluteOrRelativeUrl, {
+      headers: buildUserHeaders(),
+    });
     if (!response.ok) {
       throw new ApiError(response.status, `Download failed (${response.status})`);
     }
@@ -432,7 +332,7 @@ export const apiClient = {
     return URL.createObjectURL(blob);
   },
 
-  // SSE subscription using fetch stream (supports Authorization / X-API-Key headers & auto JWT refresh)
+  // SSE subscription using fetch stream (supports simple X-User-* headers)
   subscribeJobEvents: (
     jobId: string,
     onEvent: (payload: {
@@ -451,11 +351,10 @@ export const apiClient = {
 
     void (async () => {
       try {
-        const res = await fetchWithAutoRefresh(
-          url,
-          { signal: controller.signal },
-          { Accept: 'text/event-stream' },
-        );
+        const res = await fetch(url, {
+          signal: controller.signal,
+          headers: buildUserHeaders({ Accept: 'text/event-stream' }),
+        });
         if (!res.ok || !res.body) {
           throw new Error(`SSE stream failed (${res.status})`);
         }

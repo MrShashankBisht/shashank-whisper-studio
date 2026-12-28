@@ -28,14 +28,12 @@ export const RequestsPage: React.FC = () => {
     jobs,
     activeProjectId,
     isSampleMode,
-    isAuthenticated,
     settings,
     refreshAll,
     openJobDetail,
     openTimelineEditor,
     pendingJobFileId,
     clearPendingJobFileId,
-    setAuthModalOpen,
   } = useStudioData();
 
   const [statusFilter, setStatusFilter] = useState('all');
@@ -61,7 +59,7 @@ export const RequestsPage: React.FC = () => {
 
   // Subscribe to SSE updates for any active non-terminal jobs when connected
   useEffect(() => {
-    if (isSampleMode || !isAuthenticated) return;
+    if (isSampleMode) return;
     const active = jobs.filter((j) =>
       ['uploaded', 'validated', 'queued', 'processing', 'aligning'].includes(j.status),
     );
@@ -79,7 +77,7 @@ export const RequestsPage: React.FC = () => {
     return () => {
       for (const unsub of unsubs) unsub();
     };
-  }, [jobs, isSampleMode, isAuthenticated, refreshAll]);
+  }, [jobs, isSampleMode, refreshAll]);
 
   const fileMap = useMemo(() => new Map(files.map((f) => [f.id, f])), [files]);
 
@@ -104,9 +102,8 @@ export const RequestsPage: React.FC = () => {
   const handleSubmitJob = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (isSampleMode || !isAuthenticated) {
-      setAuthModalOpen(true);
-      setErrorMsg('Connect to the FastAPI backend to submit new transcription jobs.');
+    if (isSampleMode) {
+      setErrorMsg('Switch out of Sample Mode (or start the FastAPI backend) to submit new transcription jobs.');
       return;
     }
     if (!selectedFileId) {
@@ -135,7 +132,7 @@ export const RequestsPage: React.FC = () => {
 
   const handleCancel = async (jobId: string) => {
     setErrorMsg(null);
-    if (isSampleMode || !isAuthenticated) return;
+    if (isSampleMode) return;
     try {
       await apiClient.cancelTranscription(jobId);
       await refreshAll();
@@ -146,7 +143,7 @@ export const RequestsPage: React.FC = () => {
 
   const handleRetry = async (jobId: string) => {
     setErrorMsg(null);
-    if (isSampleMode || !isAuthenticated) return;
+    if (isSampleMode) return;
     try {
       await apiClient.retryTranscription(jobId);
       await refreshAll();

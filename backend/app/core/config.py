@@ -132,15 +132,7 @@ class Settings(BaseSettings):
     )
     temp_retention_hours: int = 24
 
-    # Security, JWT & API Keys
-    jwt_secret_key: str = "change_me_generate_at_least_32_random_bytes"
-    jwt_algorithm: str = "HS256"
-    jwt_access_token_expire_minutes: int = 60
-    jwt_refresh_token_expire_days: int = 7
-    weshot_jwt_secret: str = ""
-    weshot_jwt_issuer: str = ""
-    api_key_hash_secret: str = "change_me_api_key_hmac_secret"
-    api_key_prefix: str = "ws_live_"
+    # Rate Limiting
     rate_limit_requests_per_minute: int = 120
 
     @property

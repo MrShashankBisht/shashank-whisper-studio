@@ -11,14 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.core.config import Settings
-from backend.app.core.security import (
-    create_access_token,
-    decode_jwt_token,
-    generate_api_key,
-    hash_api_key,
-    hash_password,
-    verify_password,
-)
+from backend.app.core.security import DEFAULT_USER_UUID, resolve_user_uuid
 from backend.app.main import app
 from backend.app.models import Base
 from backend.app.services.file_registry import (
@@ -123,27 +116,27 @@ def test_streaming_file_registry_and_size_limit(tmp_path: Path):
         )
 
 
-def test_password_jwt_and_api_key_security():
-    pw_hash = hash_password("StrongPass123!")
-    assert verify_password("StrongPass123!", pw_hash) is True
-    assert verify_password("WrongPass", pw_hash) is False
+def test_simple_user_uuid_resolution_and_no_jwt_config():
+    assert resolve_user_uuid() == DEFAULT_USER_UUID
+    explicit = uuid.uuid4()
+    assert resolve_user_uuid(raw_user_id=str(explicit)) == explicit
+    assert resolve_user_uuid(email="Alice@Example.com") == resolve_user_uuid(email="alice@example.com")
+    assert resolve_user_uuid(username="bob") != resolve_user_uuid(username="alice")
 
-    uid = uuid.uuid4()
-    token = create_access_token(uid, "user")
-    claims = decode_jwt_token(token, expected_type="access")
-    assert claims["sub"] == str(uid)
-    assert claims["role"] == "user"
+    settings = Settings()
+    for removed_field in (
+        "jwt_secret_key",
+        "jwt_algorithm",
+        "jwt_access_token_expire_minutes",
+        "jwt_refresh_token_expire_days",
+        "weshot_jwt_secret",
+        "weshot_jwt_issuer",
+    ):
+        assert not hasattr(settings, removed_field)
 
-    raw_key, prefix, key_hash = generate_api_key()
-    assert raw_key.startswith(prefix)
-    assert hash_api_key(raw_key) == key_hash
 
-
-def test_fastapi_liveness_and_auth_required():
+def test_fastapi_liveness():
     client = TestClient(app)
     resp = client.get("/api/v1/health")
     assert resp.status_code == 200
     assert resp.json()["status"] == "ok"
-
-    unauth = client.get("/api/v1/projects")
-    assert unauth.status_code == 401

@@ -9,12 +9,11 @@ import {
   FolderKanban,
   LayoutDashboard,
   ListChecks,
-  LogIn,
-  LogOut,
   RefreshCw,
   Scissors,
   Settings,
   Sparkles,
+  User,
 } from 'lucide-react';
 import { useStudioData } from '../hooks/useStudioData';
 import type { AppPageId } from '../types/api';
@@ -34,7 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'detail', label: 'Transcript Player', subtitle: 'Word-sync view', icon: AudioWaveform },
   { id: 'timeline', label: 'Timeline Editor', subtitle: 'NLE & overlays', icon: Scissors },
   { id: 'monitoring', label: 'System Monitor', subtitle: 'MLX & hardware', icon: Activity },
-  { id: 'settings', label: 'Settings', subtitle: 'Engine & API keys', icon: Settings },
+  { id: 'settings', label: 'Settings', subtitle: 'Engine & user info', icon: Settings },
 ];
 
 export const StudioLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -42,7 +41,6 @@ export const StudioLayout: React.FC<{ children: React.ReactNode }> = ({ children
     activePage,
     setActivePage,
     user,
-    isAuthenticated,
     isSampleMode,
     setSampleMode,
     backendReachable,
@@ -51,8 +49,6 @@ export const StudioLayout: React.FC<{ children: React.ReactNode }> = ({ children
     activeProjectId,
     setActiveProjectId,
     refreshAll,
-    setAuthModalOpen,
-    logout,
   } = useStudioData();
   const [collapsed, setCollapsed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -143,25 +139,10 @@ export const StudioLayout: React.FC<{ children: React.ReactNode }> = ({ children
             </div>
           )}
 
-          {isAuthenticated && user ? (
-            <button
-              type="button"
-              onClick={logout}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#232A3B] bg-[#111520] px-3 py-2 text-xs font-medium text-slate-300 hover:bg-[#171C2B]"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              {!collapsed && <span className="truncate">{user.username} • Sign out</span>}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
-              className="studio-btn-primary w-full text-xs py-2"
-            >
-              <LogIn className="h-3.5 w-3.5" />
-              {!collapsed && <span>Connect API</span>}
-            </button>
-          )}
+          <div className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#232A3B] bg-[#111520] px-3 py-2 text-xs font-medium text-slate-300">
+            <User className="h-3.5 w-3.5 text-sky-400" />
+            {!collapsed && <span className="truncate">{user?.username ?? 'default'}</span>}
+          </div>
         </div>
       </aside>
 
@@ -190,7 +171,7 @@ export const StudioLayout: React.FC<{ children: React.ReactNode }> = ({ children
               <div className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs text-amber-300">
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Sample Workspace (Phase 2/4 Verified Artifacts)</span>
-                {isAuthenticated && (
+                {backendReachable && (
                   <button
                     type="button"
                     onClick={() => setSampleMode(false)}
@@ -204,7 +185,7 @@ export const StudioLayout: React.FC<{ children: React.ReactNode }> = ({ children
           </div>
 
           <div className="flex items-center gap-2.5">
-            {isAuthenticated && !isSampleMode && (
+            {backendReachable && !isSampleMode && (
               <button
                 type="button"
                 onClick={() => setSampleMode(true)}
